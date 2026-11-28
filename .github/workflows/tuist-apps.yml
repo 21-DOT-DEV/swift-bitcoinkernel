@@ -84,7 +84,7 @@ jobs:
       - name: Record toolchain
         # The flag pair rides EVERY xcodebuild call in an auth-using job —
         # -version included; a uniform rule needs no per-call judgment
-        # (see .github/AGENTS.md).
+        # (see Development/Guides/ci.md § "Package-resolution flags").
         run: |
           xcodebuild -version -scmProvider system -disablePackageRepositoryCache
           swift --version
@@ -97,7 +97,8 @@ jobs:
       # `tuist xcodebuild`): the `swift package tuist …` plugin can't forward
       # xcodebuild's single-dash flags, because SwiftPM's own CLI parser reads
       # `-workspace`/`-scheme` as short-flag clusters and the `-c` inside grabs
-      # the value (and `--` leaks through to xcodebuild). See `.github/AGENTS.md`.
+      # the value (and `--` leaks through to xcodebuild). See
+      # `Development/Guides/ci.md` § "Gotchas".
       #
       # Two fetch-flake defenses on top of the authenticated header above.
       # --disable-dependency-cache fetches straight into .build/repositories —

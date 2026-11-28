@@ -1,0 +1,164 @@
+# Bumping Bitcoin Core
+
+This guide is the ordered checklist for moving the pinned Bitcoin Core
+release in `vendir.yml` to a newer release. A bump is a review procedure,
+not only a `ref:` edit. Changing the pinned version needs the maintainer's
+approval before work starts. Security advisories should be handled promptly.
+
+The sync command is intentionally not repeated here. Use the command in the
+header of `vendir.yml`; that header names the command that is correct for
+the current branch.
+
+## 1. Create the upstream review clone
+
+Record the current release as `old_ref` and the intended release as
+`new_ref`. The values below are examples that compare the previous release
+with the currently pinned release. Change them for a real bump.
+
+```sh
+old_ref=v30.0
+new_ref=v31.0
+review=$(mktemp -d /tmp/bitcoin-review.XXXXXX) &&
+  git init "$review" &&
+  git -C "$review" remote add origin https://github.com/bitcoin/bitcoin.git &&
+  git -C "$review" fetch --filter=blob:none --depth 1 origin \
+    "refs/tags/${old_ref}:refs/tags/${old_ref}" \
+    "refs/tags/${new_ref}:refs/tags/${new_ref}"
+```
+
+The filtered fetch downloads the tree structure first. Git fetches only the
+file contents that later diff and probe commands read. The chain stops the
+rest of the block if any command fails; resolve a failure there before
+continuing, because the later blocks read the shell variables this one sets.
+
+## 2. Review upstream build inputs
+
+Compare the three build-setting templates, the two source lists, and the
+public kernel header between the two tags.
+
+```sh
+git -C "$review" diff "${old_ref}^{}" "${new_ref}^{}" -- \
+  cmake/bitcoin-build-config.h.in \
+  src/crc32c/src/crc32c_config.h.in \
+  src/leveldb/port/port_config.h.in \
+  src/kernel/CMakeLists.txt \
+  src/crypto/CMakeLists.txt \
+  src/kernel/bitcoinkernel.h
+```
+
+The template diffs show whether the hand-written build-setting headers need
+new entries. The CMake diffs show whether the duplicated kernel and crypto
+source lists must change. The public-kernel-header diff is the input to
+reviewing `Sources/libbitcoinkernel/include/libbitcoinkernel.apinotes` for
+stale or missing nullability entries.
+
+## 3. Probe for shadowed local files
+
+`ignorePaths` keeps hand-written local files in place while vendir replaces
+each destination. If upstream starts shipping a file at a path the recipe
+would copy, the local file can hide that upstream file. Translate every
+`ignorePaths` entry back to the upstream path its slice copies. For the four
+library slices, prepend their upstream folder. For the two Bitcoin target
+slices, the destination prefix is already upstream-relative.
+
+Run the probe against the intended release. No output is the passing result
+for every probe. Any output means upstream now ships a file at or near a
+locally preserved path; review whether to delete the local file, rename it,
+or carry an explicit patch.
+
+```sh
+probe() {
+  git -C "$review" ls-tree -r --name-only "${new_ref}^{}" -- "$1"
+}
+probe src/crc32c/include/module.modulemap
+probe src/crc32c/include/crc32c/crc32c_config.h
+probe src/leveldb/include/module.modulemap
+probe src/leveldb/include/port/port_config.h
+probe src/minisketch/include/module.modulemap
+probe src/secp256k1/include/module.modulemap
+probe include/bitcoinkernel.h
+probe include/libbitcoinkernel.apinotes
+probe include/module.modulemap
+probe src/bitcoin-build-config.h
+probe src/bitcoin-build-info.h
+probe include/bitcoin-build-config.h
+probe include/bitcoin-build-info.h
+probe include/bitcoin-config.h
+probe include/bitcoind.h
+probe include/config/bitcoin-config.h
+probe src/bridge/README.md
+probe src/bridge/bitcoin_hmac_sha256.cpp
+probe src/bridge/bitcoin_rpc.cpp
+probe src/bridge/bitcoin_socks_reset.cpp
+```
+
+Run the same probe when adding or broadening an `ignorePaths` entry, even
+without a release bump. In that case use the currently pinned tag as the
+probed release.
+
+## 4. Update the pin and sync
+
+After the review, edit the release tag in `vendir.yml` and run the sync
+command documented in that file's header. Read the lock diff first: it
+should show only the intended commit. A local patch that no longer fits
+stops patch application and must be reworked or removed.
+
+Update the release tag string in both
+`Sources/libbitcoinkernel/src/bitcoin-build-info.h` and
+`Sources/bitcoind/include/bitcoin-build-info.h` to the same release. The
+second file is an unused duplicate that remains until the header-copy
+cleanup; keep the two strings identical while both files exist.
+
+Update the version macros in both
+`Sources/bitcoind/include/bitcoin-build-config.h` and
+`Sources/libbitcoinkernel/src/bitcoin-build-config.h`:
+`CLIENT_VERSION_MAJOR`, `CLIENT_VERSION_MINOR`, `CLIENT_VERSION_BUILD`, and
+`CLIENT_VERSION_STRING`, plus `COPYRIGHT_YEAR` when upstream moved it. These
+values feed `CLIENT_VERSION`, which becomes the user agent the node
+announces to the network and the version the RPC reports; skipping them
+ships a node announcing the old release. The template diff in step 2 cannot
+catch this because the `.in` template holds placeholders, not values.
+
+Update the release mentions outside the build as well: the pin references
+in `Development/constitution.md` and the release link in `README.md`.
+
+## 5. Recheck privacy manifests
+
+Four manifests declare the required-reason calls made by the vendored
+code: the package-product manifests `Sources/Bitcoin/PrivacyInfo.xcprivacy`
+and `Sources/BitcoinKernel/PrivacyInfo.xcprivacy`, plus the demo-app
+manifests `Projects/Resources/NodeApp/PrivacyInfo.xcprivacy` and
+`Projects/Resources/KernelApp/PrivacyInfo.xcprivacy`. All four move together
+because the vendored C++ links statically into each app executable; see
+[`demo-apps.md` § "Privacy manifests"](demo-apps.md#privacy-manifests) for
+the reasoning. Recheck the upstream calls after every sync because upstream
+changes can invalidate those declarations.
+
+```sh
+grep -RInE '\b(stat|fstat|statfs)[[:space:]]*\(' \
+  Sources/bitcoind Sources/libbitcoinkernel Sources/crc32c \
+  Sources/leveldb Sources/minisketch Sources/secp256k1 || true
+grep -RInE 'fs::(file_size|space|last_write_time)|KERN_BOOTTIME' \
+  Sources/bitcoind Sources/libbitcoinkernel Sources/crc32c \
+  Sources/leveldb Sources/minisketch Sources/secp256k1 || true
+```
+
+Compare the results with all four manifests. File timestamp, disk space,
+and system boot time entries must match the calls the vendored code still
+makes.
+
+## 6. Re-evaluate local patches
+
+Read every document under `patches/bitcoin/`. For each patch, decide whether
+upstream fixed the problem, whether the patch still applies, and whether the
+reason for carrying it locally remains true. Remove patches obsoleted by
+upstream fixes. Prefer upstreaming fixes over carrying local divergence.
+
+## 7. Validate the result
+
+Build and test the package locally before opening the pull request, using
+the package commands in [`ci.md` § “Validation commands”](ci.md#validation-commands).
+The full Tier 1 CI matrix must run for every vendor re-sync or upstream bump.
+The pull request is security-relevant when the bump addresses an upstream
+advisory or changes patch carrying, so use the security-review process
+described in `Development/constitution.md`.

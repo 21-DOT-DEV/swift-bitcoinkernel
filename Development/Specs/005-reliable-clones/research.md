@@ -148,7 +148,7 @@ backoffs + two ~5-min retries); 15 was implicitly sized for a single
 attempt and could cut a slow-but-real run's retries short. The
 signature-gated shape isn't foreign to this repo — `tuist-apps`'s iOS
 rows already re-run `test-without-building` up to 5× gated on a
-launch-crash signature (documented in `.github/AGENTS.md`), so the
+launch-crash signature (documented in `Development/Guides/ci.md`), so the
 action generalizes an in-repo precedent rather than importing a new
 retry philosophy. Two composition details surfaced in review: **the signature set FR-005 owns must carry both
 the incident-observed text** (`Recv failure: Operation timed out`) **and git's

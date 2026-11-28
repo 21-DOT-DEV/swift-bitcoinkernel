@@ -11,7 +11,8 @@ ARG TRAITS=
 # lines carry --disable-dependency-cache to keep clones out of the shared
 # SwiftPM cache (swiftlang/swift-package-manager#9037).
 ENV GIT_HTTP_LOW_SPEED_LIMIT=1024 GIT_HTTP_LOW_SPEED_TIME=60
-# Two invocations (see .github/AGENTS.md). The first runs the package in
+# Two invocations (see Development/Guides/ci.md § "Kernel and daemon test
+# process rules"). The first runs the package in
 # parallel: the `.kernelSerialized` trait serializes libbitcoinkernel's
 # process-global state tests in-process, and the Esplora tests use an in-memory
 # HTTP double, so `--no-parallel` is not needed. The one exit test

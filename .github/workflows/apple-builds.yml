@@ -51,7 +51,8 @@ jobs:
       # `--filter`-isolated). The second invocation isolates the embedded-bitcoind
       # suite in its own process — it holds the global BCLog logger open and can't
       # share a process with kernel LoggingConnection tests (the original
-      # `--traits wallet` SIGABRT). See `.github/AGENTS.md`.
+      # `--traits wallet` SIGABRT). See `Development/Guides/ci.md` §
+      # "Kernel and daemon test process rules".
       # --disable-dependency-cache on every swift-family step below: clones go
       # to .build, never the shared repo cache whose mid-fetch death is fatal
       # (swiftlang/swift-package-manager#9037); the cache buys nothing on a
@@ -91,10 +92,11 @@ jobs:
         with:
           token: ${{ github.token }}
       # The flag pair rides EVERY xcodebuild call in an auth-using job
-      # (.github/AGENTS.md): -scmProvider system puts package clones on the
-      # git that reads the auth ~/.gitconfig (the built-in provider's config
-      # handling is never relied on); -disablePackageRepositoryCache is the
-      # xcodebuild-side shared-cache bypass. Inert where unused.
+      # (Development/Guides/ci.md § "Package-resolution flags"): -scmProvider
+      # system puts package clones on the git that reads the auth ~/.gitconfig
+      # (the built-in provider's config handling is never relied on);
+      # -disablePackageRepositoryCache is the xcodebuild-side shared-cache
+      # bypass. Inert where unused.
       - name: Build for iOS
         run: |
           xcrun xcodebuild \

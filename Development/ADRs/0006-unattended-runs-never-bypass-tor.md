@@ -14,7 +14,7 @@ superseded_by: null
 NodeApp can route through Tor, the anonymity network that hides which computer is
 talking to Bitcoin peers. It is off by default and, when on, must be **fully
 established** before it is usable. Establishing it from cold takes **30–60 seconds**
-(`Projects/AGENTS.md`, "Manual Tor integration testing"); where recent
+(`Development/Guides/demo-apps.md`, "Manual Tor integration testing"); where recent
 network-directory data is already cached on the device it takes **5–10 seconds**,
 down from about 40 seconds without it
 (`TorViewModel.cacheDirectory`'s doc comment). A
