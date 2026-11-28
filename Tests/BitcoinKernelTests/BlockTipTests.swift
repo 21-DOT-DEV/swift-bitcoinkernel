@@ -73,4 +73,5 @@ import Foundation
 // runner or be `--filter`-isolated, and a wrong-size hash here is a logic error
 // (the hash is validated upstream and only compared in Swift), not a
 // memory-safety boundary — so it doesn't clear the bar for a death test. The
-// precondition stands in the source as the guard. See `.github/AGENTS.md`.
+// precondition stands in the source as the guard. See `Development/Guides/ci.md`
+// § "Kernel and daemon test process rules".

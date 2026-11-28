@@ -1,8 +1,9 @@
 # Architecture Decision Records
 
 One file per durable decision, named `NNNN-<slug>.md`. A decision that no
-longer holds is marked `Superseded` and points at the record that replaced it,
-rather than being edited or deleted. Two kinds of fix are allowed and they are
+longer holds in whole or in part is marked `Superseded` and points at the
+record that replaced it, rather than being edited or deleted; the replacing
+record says what still stands. Two kinds of fix are allowed and they are
 not the same: cosmetic edits — typos, formatting, a stale pointer — go in
 place; a factual correction — the record said something that was wrong — is
 appended as a dated `## Correction` section naming what was wrong (see 0006),
@@ -46,6 +47,7 @@ The table below is generated from those frontmatter blocks. Do not hand-edit it.
 | 0007 | [An unattended action watches its own clock rather than waiting to be told to stop](0007-unattended-actions-own-their-deadline.md) | Superseded | 2026-09-04 |
 | 0008 | [Unattended timings are measured on a locked device, never an unlocked one](0008-unattended-timings-are-measured-on-a-locked-device.md) | Proposed | 2026-09-06 |
 | 0009 | [An unattended run leaves the node running unless asked to stop it](0009-unattended-runs-leave-the-node-running.md) | Proposed | 2026-09-06 |
-| 0010 | [Vendir replaces subtree extraction and the committed Vendor mirror](0010-vendir-replaces-subtree-mirror.md) | Accepted | 2026-11-16 |
+| 0010 | [Vendir replaces subtree extraction and the committed Vendor mirror](0010-vendir-replaces-subtree-mirror.md) | Superseded | 2026-11-16 |
 | 0011 | [A single git-sourced upstream checkout feeds all vendir directory slices](0011-single-fetch-upstream-checkout.md) | Accepted | 2026-11-16 |
+| 0012 | [The Bitcoin Core sync is two plain commands, with patches applied to the copied sources](0012-vendor-sync-is-two-plain-commands.md) | Accepted | 2026-11-26 |
 <!-- END GENERATED INDEX -->

@@ -35,7 +35,8 @@ import Testing
 /// The daemon integration suite is handled separately: the embedded `bitcoind`
 /// holds the same global logger open for its whole lifetime, so it can't share
 /// a process with kernel `LoggingConnection` tests at all and runs in its own
-/// `swift test` invocation. See `.github/AGENTS.md`.
+/// `swift test` invocation. See `Development/Guides/ci.md` § "Kernel and daemon
+/// test process rules".
 struct KernelSerializationTrait: TestTrait, SuiteTrait, TestScoping {
     /// Applied to a suite, gate each contained test (not the suite as a unit).
     var isRecursive: Bool { true }

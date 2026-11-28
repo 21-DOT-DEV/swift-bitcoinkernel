@@ -26,8 +26,9 @@ import BitcoinKernel
 // embedded `bitcoind` init does the same on the SAME `LogInstance`. This test
 // carries `.kernelSerialized` so it never overlaps another kernel-touching test
 // (see `Support/KernelSerialization.swift`), and the daemon integration suite
-// runs in its own process (see `.github/AGENTS.md`) — so neither this connection
-// nor a concurrent test can race the global logger. The callback funnels through
+// runs in its own process (see `Development/Guides/ci.md` § "Kernel and daemon
+// test process rules") — so neither this connection nor a concurrent test can
+// race the global logger. The callback funnels through
 // a lock because the kernel may invoke it from internal threads even for a
 // single connection.
 @Test(.kernelSerialized) func loggingConnectionReceivesMessages() throws {

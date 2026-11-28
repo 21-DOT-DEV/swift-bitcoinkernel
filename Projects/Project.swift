@@ -115,8 +115,9 @@ let project = Project(
             settings: .settings(
                 base: [
                     "SWIFT_OBJC_INTEROP_MODE": "objcxx",
-                    // SharedTests pick their app module on this flag — see the
-                    // "SharedTests discriminator" note in AGENTS.md.
+                    // SharedTests pick their app module on this flag — see
+                    // "SharedTests must use per-bundle flags, never canImport" in
+                    // Development/Guides/demo-apps.md.
                     "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) NODEAPP_TESTS",
                 ],
                 configurations: [
@@ -147,8 +148,9 @@ let project = Project(
             dependencies: [.target(name: "KernelApp"), .package(product: "Clocks")],
             settings: .settings(
                 base: [
-                    // SharedTests pick their app module on this flag — see the
-                    // "SharedTests discriminator" note in AGENTS.md.
+                    // SharedTests pick their app module on this flag — see
+                    // "SharedTests must use per-bundle flags, never canImport" in
+                    // Development/Guides/demo-apps.md.
                     "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) KERNELAPP_TESTS",
                 ],
                 configurations: [

@@ -9,12 +9,16 @@ library's API reference lives in the DocC catalogs under `Sources/*/`.
 | [`Roadmap/`](Roadmap/README.md) | Phase plan and phase files | What we build and in what order |
 | [`Specs/`](Specs/README.md) | One folder per feature — `plan.md` required, `spec.md`/`tasks.md`/`research.md` siblings added by role | How a single feature gets built |
 | [`ADRs/`](ADRs/README.md) | Architecture decision records | Why a durable choice was made, and what it replaced |
+| [`Guides/`](Guides/) | Operational guides | How one area of the repository is operated today and why its rules exist |
 
 ## What goes where
 
 A plan describes one feature and stops being current when that feature merges.
 A decision record captures one choice and stays true after the code around it
-is rewritten. The split follows from that:
+is rewritten. A guide explains how one area of the repository is operated today
+and why its rules exist; the rules themselves stay in the `AGENTS.md` files,
+and a guide is edited in place when practice changes. The split follows from
+that:
 
 - **Review changed the design?** Edit the plan so it describes what shipped.
   Do not append a note saying the plan is now wrong.

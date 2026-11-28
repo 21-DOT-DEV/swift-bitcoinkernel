@@ -21,6 +21,6 @@ extension Tag {
     /// and runs on demand via `RUN_EXIT_TESTS=1 swift test --no-parallel`. This
     /// tag is the semantic marker (and enables `xcodebuild -skip-testing-tags`);
     /// the `.enabled(if:)` gate is what actually keeps them out of normal CI.
-    /// See `.github/AGENTS.md`.
+    /// See `Development/Guides/ci.md` § "Kernel and daemon test process rules".
     @Tag static var exitTest: Self
 }
