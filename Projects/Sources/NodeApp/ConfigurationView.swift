@@ -251,6 +251,7 @@ struct ConfigurationView: View {
                 if nodeViewModel.isRunning {
                     VStack(spacing: 4) {
                         Button {
+                            guard !torEnabled || torViewModel.isReady else { return }
                             let socksPort = torEnabled
                                 ? torViewModel.socksEndpoint.map { UInt16(clamping: $0.port) } : nil
                             Task {
@@ -265,8 +266,11 @@ struct ConfigurationView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .disabled(torEnabled && !torViewModel.isReady)
 
-                        Text("Restarts the node in place to apply configuration changes.")
+                        Text(torEnabled && !torViewModel.isReady
+                            ? "Waiting for Tor to bootstrap before restarting."
+                            : "Restarts the node in place to apply configuration changes.")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
