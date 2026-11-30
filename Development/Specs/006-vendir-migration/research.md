@@ -159,8 +159,8 @@ changed so that no post-sync step exists:
   which upstream resolves from `src/` and this package must resolve
   from LevelDB's public header folder. The file at
   `Sources/leveldb/include/leveldb/helpers/memenv/memenv.h` is a
-  hand-written one-line forwarding header, not a copy, so it cannot go
-  stale and needs no `cp`.
+  hand-written forwarding header, not a copy, so it cannot go stale and
+  needs no `cp`.
 
 The same treatment applies to a third file that predates the migration:
 `Sources/libbitcoinkernel/include/bitcoinkernel.h` was a full copy of

@@ -119,6 +119,7 @@ directories:
     - '**/port_example*'
     - '**/windows_logger*'
     ignorePaths:
+    - include/leveldb/helpers/memenv/memenv.h # hand-written forwarding header
     - include/module.modulemap
     - include/port/port_config.h # generated; upstream ships only port_config.h.in
     legalPaths: []
@@ -414,10 +415,7 @@ directories:
     - src/util/tokenpipe.cpp
     ignorePaths:
     - include/bitcoin-build-config.h
-    - include/bitcoin-build-info.h
-    - include/bitcoin-config.h
     - include/bitcoind.h
-    - include/config/bitcoin-config.h
     - include/module.modulemap
     - src/bridge/README.md
     - src/bridge/bitcoin_hmac_sha256.cpp

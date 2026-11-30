@@ -42,8 +42,8 @@ and `git apply -p3` strips them back to upstream's. The download folder
 `.vendir-upstream/bitcoin` is filtered at fetch time to source files,
 license texts, the test data, and three build-setting templates, and is
 never patched. The two layout fixups become config in different ways:
-the duplicated LevelDB header is a hand-written one-line forwarding header
-kept by `ignorePaths`, and the test data syncs into `Fixtures/rpc/` and
+the duplicated LevelDB header is a hand-written forwarding header kept by
+`ignorePaths`, and the test data syncs into `Fixtures/rpc/` and
 `Fixtures/blockfilters/`. The kernel's public C header uses the same
 forwarding-header treatment, although it was a preserved copy rather than
 one of the original script fixups. Verification
@@ -107,3 +107,13 @@ duties: compare the old and new release tags in a partial upstream clone,
 review upstream's kernel and crypto source lists and the nullability
 annotations, and probe whether upstream now ships a file at a locally
 preserved path.
+
+## Correction, 2026-11-29
+
+As first written this record called the LevelDB forwarding header one-line,
+true of the design as then written. Implementation refined that design: the
+committed header carries an include guard and an explanatory comment. The
+plan and research documents were corrected then; this record was not, and
+read as if the header were still a single line. The text above now drops the
+count rather than restating a new one. The decision itself — hand-written
+forwarding headers kept by `ignorePaths` — is unchanged.

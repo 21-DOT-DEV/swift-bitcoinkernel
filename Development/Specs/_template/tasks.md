@@ -43,6 +43,9 @@ Ordered work for [the plan](./plan.md); requirements cited as `FR-NNN` from
 
 ## Pull-request slicing
 
+A row cannot tick its own `Landed` box — the pull request is not merged when
+written. Each pull request in the sequence ticks its predecessor's box.
+
 | # | Landed | Pull request | Tasks | Changed lines | Depends on |
 |---|---|---|---|---|---|
 | 0 | [ ] | <one plain sentence a stranger could parse> | T001 | ~N | — |
