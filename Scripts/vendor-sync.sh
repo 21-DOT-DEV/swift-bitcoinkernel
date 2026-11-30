@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vendor-sync.sh — the source-sync recipe: vendir + patch re-apply + fixups.
+# vendor-sync.sh — the source-sync recipe: vendir + patch re-apply + fixup.
 #
 # Replaces `swift package plugin subtree-sync` (the subtree CLI plus the
 # committed Vendor/bitcoin mirror). Usage:
@@ -27,12 +27,9 @@
 #
 #   3. `vendir sync -d <each slice>` — `directory:` slices copy the
 #      PATCHED cache into Sources/ and Tests/ (local copies, no refetch),
-#      then the two fixups vendir's path rules cannot express:
-#        - the synthetic `include/leveldb/helpers/memenv/` copy (upstream
-#          ships memenv.h only under helpers/; dbwrapper.cpp needs it at
-#          `<leveldb/helpers/memenv/memenv.h>` — see patches/README.md);
-#        - the flat test fixtures (four JSONs from two upstream dirs; the
-#          test bundle loads them flat via subdirectory:"Fixtures").
+#      then the one fixup vendir's path rules cannot express: the flat
+#      test fixtures (four JSONs from two upstream dirs; the test bundle
+#      loads them flat via subdirectory:"Fixtures").
 #
 # bash 3.2-safe (macOS ships bash 3.2).
 
@@ -82,13 +79,7 @@ vendir sync $LOCKED_FLAG \
     -d Sources/bitcoind \
     -d Tests/BitcoinTests/Fixtures
 
-echo "==> fixups"
-# Synthetic include copy so <leveldb/helpers/memenv/memenv.h> resolves
-# through the include/ public-headers root (see patches/README.md).
-mkdir -p Sources/leveldb/include/leveldb/helpers/memenv
-cp Sources/leveldb/helpers/memenv/memenv.h \
-   Sources/leveldb/include/leveldb/helpers/memenv/memenv.h
-
+echo "==> fixup"
 # Flat fixture dir — vendir can't merge two upstream dirs into one
 # destination, so they arrive repo-relative and move up here.
 mv Tests/BitcoinTests/Fixtures/test/functional/data/*.json \

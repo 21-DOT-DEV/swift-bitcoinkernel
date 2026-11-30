@@ -76,7 +76,7 @@ setting, workflow behavior, or test behavior changes.
 
 ## Phase 4 — Header-copy cleanup (PR 2)
 
-- [ ] T012 Replace the two hand-copied upstream headers with forwarding
+- [x] T012 Replace the two hand-copied upstream headers with forwarding
   headers, delete the three unused duplicated build-setting headers, remove
   the transitional script's unconditional `memenv.h` copy, and make the
   transitional `vendir.yml`/`Scripts/vendor-sync.sh` preservation rules
@@ -85,7 +85,7 @@ setting, workflow behavior, or test behavior changes.
   `Sources/leveldb/include/leveldb/helpers/memenv/memenv.h`,
   `Sources/bitcoind/include/`, `vendir.yml`, `Scripts/vendor-sync.sh`,
   `.gitattributes`, `Development/Guides/bumping-bitcoin-core.md`
-- [ ] T013 Validate the slice with `swift build --build-tests` and the
+- [x] T013 Validate the slice with `swift build --build-tests` and the
   non-embedded package tests in default and `wallet` configurations · build
 
 **Checkpoint:** the old pre-copy-patch sync still works without overwriting
@@ -197,7 +197,7 @@ box remains unchecked except work explicitly deferred.
 
 | # | Landed | Pull request | Tasks | Changed lines | Depends on |
 |---|---|---|---|---|---|
-| 1 | [ ] | Design realignment, decision records, and reviewed agent-guidance restructuring | T010, T011 | ~2,400 prose | — |
+| 1 | [x] | Design realignment, decision records, and reviewed agent-guidance restructuring | T010, T011 | ~2,400 prose | — |
 | 2 | [ ] | Header-copy cleanup | T012, T013 | ~1,850, deletion-dominated | PR 1 |
 | 3 | [ ] | Fixture layout cleanup | T014, T015 | ~300, deletion-dominated | PR 2 |
 | 4 | [ ] | Byte-preserving `vendir.yml` rewrite | T016, T017 | ~330 | PR 3 |

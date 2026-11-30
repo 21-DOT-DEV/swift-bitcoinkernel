@@ -210,7 +210,8 @@ upstream file landing at an `ignorePaths` destination would be shadowed by
 the local one.
 
 **No copies of upstream headers.** Two files that used to be duplicates
-are one-line forwarding headers. `Sources/libbitcoinkernel/include/
+are hand-written forwarding headers whose only payload is an include of
+the vendored upstream original. `Sources/libbitcoinkernel/include/
 bitcoinkernel.h` includes `../src/kernel/bitcoinkernel.h`; its
 predecessor was a full copy with one extra nullability annotation that
 `libbitcoinkernel.apinotes` already declares. `Sources/leveldb/include/

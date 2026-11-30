@@ -41,21 +41,17 @@ Records, not applied patches:
 
 ## Custom build files (not patches)
 
-These are not upstream modifications but SwiftPM build-configuration files committed next to the vendored sources. They survive a source sync because `vendir.yml`'s `ignorePaths` carries each declared file across the wipe-and-copy.
+These are not upstream modifications but project-owned files committed next to the vendored sources. They survive a source sync because `vendir.yml`'s `ignorePaths` carries each declared file across the wipe-and-copy; that list is the authoritative enumeration of the set. The categories:
 
-**Build-configuration headers** — stand-ins for the header Bitcoin Core's CMake build would normally generate, with macOS-vs-iOS switches for the two probes that differ (`HAVE_GETENTROPY_RAND`, `HAVE_SYSTEM`; both validated against real CMake introspection — see the [CMake memo](bitcoin/cmake-ios-library-build.md)):
+**Generated-file stand-ins** — replacements for headers the upstream build would normally generate, with macOS-vs-iOS switches for the two probes that differ (`HAVE_GETENTROPY_RAND`, `HAVE_SYSTEM`; both validated against real CMake introspection — see the [CMake memo](bitcoin/cmake-ios-library-build.md)). The two `bitcoin-build-config.h` copies (for example `Sources/bitcoind/include/bitcoin-build-config.h`), the version-stamp header, and the per-library generated configs (`port_config.h`, `crc32c_config.h`) are all in this category.
 
-- `Sources/bitcoind/include/bitcoin-build-config.h`
-- `Sources/libbitcoinkernel/src/bitcoin-build-config.h`
+**Module maps** — in two flavors. The empty stubs (`module <name> { requires !cplusplus; export * }`, for example `Sources/secp256k1/include/module.modulemap`) tell SwiftPM not to auto-generate a module map for the C/C++ helper targets, which would otherwise break Linux builds under Swift's C++ interop mode. The stubs own no headers, so C++ code keeps resolving `#include "secp256k1.h"` and friends through ordinary include paths, and Swift code never imports these targets directly. The daemon and kernel targets instead carry real module maps that declare each one's umbrella header for Swift import.
 
-**Module-map stubs** (`module <name> { requires !cplusplus; export * }`) — tell SwiftPM not to auto-generate a module map for these C/C++ helper targets, which would otherwise break Linux builds under Swift's C++ interop mode:
+**Umbrella header and bridge shims** — the daemon target's hand-written umbrella header (`Sources/bitcoind/include/bitcoind.h`) and the small C++ shims under `Sources/bitcoind/src/bridge/` implementing what it declares.
 
-- `Sources/secp256k1/include/module.modulemap`
-- `Sources/crc32c/include/module.modulemap`
-- `Sources/leveldb/include/module.modulemap`
-- `Sources/minisketch/include/module.modulemap`
+**Forwarding headers** — hand-written headers whose only payload is an include of the vendored upstream original (for example `Sources/libbitcoinkernel/include/bitcoinkernel.h`), so an upstream edit propagates on the next sync instead of silently forking a copy.
 
-The stubs own no headers, so C++ code keeps resolving `#include "secp256k1.h"` and friends through ordinary include paths, and Swift code never imports these targets directly.
+**Nullability sidecar** — `Sources/libbitcoinkernel/include/libbitcoinkernel.apinotes`, the API-notes file teaching Swift the kernel C API's nullability without patching the vendored header.
 
 ## swift-boost
 

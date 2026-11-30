@@ -20,18 +20,29 @@ Sources/leveldb/**           linguist-vendored
 Sources/minisketch/**        linguist-vendored
 Sources/crc32c/**            linguist-vendored
 
-# Custom SPM build configuration files committed alongside vendored Bitcoin
-# Core sources. These are NOT vendir-sliced — `vendir.yml`'s `ignorePaths`
-# carries them across each sync's wipe-and-copy. See `patches/README.md`
-# § "Custom build files" for the maintenance contract.
+# Hand-written project files committed inside the vendored trees. These are
+# NOT vendir-sliced — `vendir.yml`'s `ignorePaths` carries them across each
+# sync's wipe-and-copy. See `patches/README.md` § "Custom build files" for
+# the maintenance contract.
 Sources/bitcoind/include/module.modulemap            linguist-vendored=false
 Sources/bitcoind/include/bitcoin-build-config.h      linguist-vendored=false
+Sources/bitcoind/include/bitcoind.h                  linguist-vendored=false
+Sources/bitcoind/src/bridge/README.md                linguist-vendored=false
+Sources/bitcoind/src/bridge/bitcoin_hmac_sha256.cpp  linguist-vendored=false
+Sources/bitcoind/src/bridge/bitcoin_rpc.cpp          linguist-vendored=false
+Sources/bitcoind/src/bridge/bitcoin_socks_reset.cpp  linguist-vendored=false
 Sources/libbitcoinkernel/include/module.modulemap    linguist-vendored=false
+Sources/libbitcoinkernel/include/bitcoinkernel.h     linguist-vendored=false
+Sources/libbitcoinkernel/include/libbitcoinkernel.apinotes linguist-vendored=false
 Sources/libbitcoinkernel/src/bitcoin-build-config.h  linguist-vendored=false
+Sources/libbitcoinkernel/src/bitcoin-build-info.h    linguist-vendored=false
 Sources/secp256k1/include/module.modulemap           linguist-vendored=false
 Sources/leveldb/include/module.modulemap             linguist-vendored=false
+Sources/leveldb/include/port/port_config.h           linguist-vendored=false
+Sources/leveldb/include/leveldb/helpers/memenv/memenv.h linguist-vendored=false
 Sources/minisketch/include/module.modulemap          linguist-vendored=false
 Sources/crc32c/include/module.modulemap              linguist-vendored=false
+Sources/crc32c/include/crc32c/crc32c_config.h        linguist-vendored=false
 
 # Vendor / development directories
 Projects/**                 export-ignore

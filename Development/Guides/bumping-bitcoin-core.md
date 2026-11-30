@@ -74,6 +74,7 @@ probe src/crc32c/include/module.modulemap
 probe src/crc32c/include/crc32c/crc32c_config.h
 probe src/leveldb/include/module.modulemap
 probe src/leveldb/include/port/port_config.h
+probe src/leveldb/include/leveldb/helpers/memenv/memenv.h
 probe src/minisketch/include/module.modulemap
 probe src/secp256k1/include/module.modulemap
 probe include/bitcoinkernel.h
@@ -82,10 +83,7 @@ probe include/module.modulemap
 probe src/bitcoin-build-config.h
 probe src/bitcoin-build-info.h
 probe include/bitcoin-build-config.h
-probe include/bitcoin-build-info.h
-probe include/bitcoin-config.h
 probe include/bitcoind.h
-probe include/config/bitcoin-config.h
 probe src/bridge/README.md
 probe src/bridge/bitcoin_hmac_sha256.cpp
 probe src/bridge/bitcoin_rpc.cpp
@@ -103,11 +101,8 @@ command documented in that file's header. Read the lock diff first: it
 should show only the intended commit. A local patch that no longer fits
 stops patch application and must be reworked or removed.
 
-Update the release tag string in both
-`Sources/libbitcoinkernel/src/bitcoin-build-info.h` and
-`Sources/bitcoind/include/bitcoin-build-info.h` to the same release. The
-second file is an unused duplicate that remains until the header-copy
-cleanup; keep the two strings identical while both files exist.
+Update the release tag string in
+`Sources/libbitcoinkernel/src/bitcoin-build-info.h` to the same release tag.
 
 Update the version macros in both
 `Sources/bitcoind/include/bitcoin-build-config.h` and
