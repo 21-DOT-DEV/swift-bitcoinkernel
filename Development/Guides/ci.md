@@ -181,6 +181,8 @@ The crash report has zero frames from our targets. It is an Apple/CoreSimulator 
 
 The retry fires only on that signature. Any other non-zero exit fails fast, and macOS rows are single-attempt, so a genuine regression is never masked.
 
+Two further failure modes have been observed that share the `TEST EXECUTE FAILED` exit but mean different things — a launch-phase Mach IPC death that is equally safe to retry, and a mid-suite host `SIGTERM` that is not. See [`ios-simulator-test-failures.md`](ios-simulator-test-failures.md) for the taxonomy, verification recipes, and the sequenced fix plan.
+
 ## Validation commands
 
 - **macOS package tests**: `swift test --skip 'BitcoinTests\.BitcoinTests/'` followed by `swift test --filter 'BitcoinTests\.BitcoinTests/'`; repeat both with `--traits wallet`
