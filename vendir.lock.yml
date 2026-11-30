@@ -1,10 +1,6 @@
 apiVersion: vendir.k14s.io/v1alpha1
 directories:
 - contents:
-  - directory: {}
-    path: .
-  path: Sources/crc32c
-- contents:
   - git:
       commitTitle: 'Merge bitcoin/bitcoin#35042: [31.x] Finalize 31.0...'
       sha: 6574cb40869b96b9ffc79c19dc8f4e467d60f321
@@ -12,6 +8,10 @@ directories:
       - v31.0
     path: .
   path: .vendir-upstream/bitcoin
+- contents:
+  - directory: {}
+    path: .
+  path: Sources/crc32c
 - contents:
   - directory: {}
     path: .
@@ -34,6 +34,8 @@ directories:
   path: Sources/bitcoind
 - contents:
   - directory: {}
-    path: .
+    path: rpc
+  - directory: {}
+    path: blockfilters
   path: Tests/BitcoinTests/Fixtures
 kind: LockConfig

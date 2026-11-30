@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vendor-sync.sh — the source-sync recipe: vendir + patch re-apply + fixup.
+# vendor-sync.sh — the source-sync recipe: vendir + patch re-apply.
 #
 # Replaces `swift package plugin subtree-sync` (the subtree CLI plus the
 # committed Vendor/bitcoin mirror). Usage:
@@ -26,10 +26,9 @@
 #      every extraction" requirement).
 #
 #   3. `vendir sync -d <each slice>` — `directory:` slices copy the
-#      PATCHED cache into Sources/ and Tests/ (local copies, no refetch),
-#      then the one fixup vendir's path rules cannot express: the flat
-#      test fixtures (four JSONs from two upstream dirs; the test bundle
-#      loads them flat via subdirectory:"Fixtures").
+#      PATCHED cache into Sources/ and Tests/ (local copies, no refetch).
+#      The fixture slices land directly in the semantic subfolders the
+#      test bundle reads, so no post-copy fixup remains.
 #
 # bash 3.2-safe (macOS ships bash 3.2).
 
@@ -69,7 +68,9 @@ echo "==> vendir sync (directory slices)"
 # `vendir sync` re-syncs `.vendir-upstream/bitcoin` as well, re-checking
 # out the pristine ref over the patched tree so UNPATCHED bytes land in
 # Sources/ (observed: logging.cpp, rpc/server.h, compat.h regressed).
-# Each `-d` destination still gets its full wipe+replace.
+# Each selected contents destination still gets its own full wipe+replace;
+# for the fixture slices those destinations are the rpc/ and blockfilters/
+# subfolders, not their shared Fixtures/ parent.
 vendir sync $LOCKED_FLAG \
     -d Sources/crc32c \
     -d Sources/leveldb \
@@ -77,15 +78,7 @@ vendir sync $LOCKED_FLAG \
     -d Sources/secp256k1 \
     -d Sources/libbitcoinkernel \
     -d Sources/bitcoind \
-    -d Tests/BitcoinTests/Fixtures
-
-echo "==> fixup"
-# Flat fixture dir — vendir can't merge two upstream dirs into one
-# destination, so they arrive repo-relative and move up here.
-mv Tests/BitcoinTests/Fixtures/test/functional/data/*.json \
-   Tests/BitcoinTests/Fixtures/
-mv Tests/BitcoinTests/Fixtures/src/test/data/*.json \
-   Tests/BitcoinTests/Fixtures/
-rm -rf Tests/BitcoinTests/Fixtures/test Tests/BitcoinTests/Fixtures/src
+    -d Tests/BitcoinTests/Fixtures/rpc \
+    -d Tests/BitcoinTests/Fixtures/blockfilters
 
 echo "==> vendor-sync done"

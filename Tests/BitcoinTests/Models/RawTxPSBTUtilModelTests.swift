@@ -310,7 +310,7 @@ struct RawTxPSBTUtilModelTests {
             Bundle.module.url(
                 forResource: "rpc_decodescript",
                 withExtension: "json",
-                subdirectory: "Fixtures"
+                subdirectory: "Fixtures/rpc"
             ),
             "rpc_decodescript.json fixture not found"
         )
