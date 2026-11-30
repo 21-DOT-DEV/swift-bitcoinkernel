@@ -6,7 +6,7 @@
 # 006-vendir-migration Phase 2. This file is the authority for the
 # extracted trees. Drive it through `Scripts/vendor-sync.sh`, not bare
 # `vendir sync` — the vendored trees are only correct after that
-# script's patch-apply and fixup stages (below).
+# script's patch-apply stage (below).
 #
 # Fetch shape: ONE `git:` contents entry clones bitcoin/bitcoin at the
 # pinned ref into `.vendir-upstream/bitcoin/` — gitignored scratch that also
@@ -22,9 +22,11 @@
 # entry IS a git source, so `vendir.lock.yml` records the real upstream
 # commit SHA.
 #
-# ignorePaths contract: vendir wipes each `directories[].path` before
-# copying; `ignorePaths` carries the listed destination files across the
-# wipe — hand-written modulemaps, build-config headers, the
+# ignorePaths contract: a full sync replaces each `directories[].path` as
+# a whole. A selective `-d` sync is partial and replaces only each
+# selected contents destination, which can be narrower than that parent
+# path. `ignorePaths` carries the listed files across the wipe —
+# hand-written modulemaps, build-config headers, the
 # `src/bridge/` shims, and the `include/` umbrella trees (patches/README.md
 # § "Custom build files"). Entries must be literal FILE paths: vendir
 # stats each glob match and aborts on a directory, so `include/**` is
@@ -44,8 +46,10 @@
 # library's own license into its tree — all excluded in Package.swift so
 # SPM doesn't warn on unhandled files.
 #
-# `includePaths`/`excludePaths` match upstream-repo-relative paths BEFORE
-# `newRootPath` re-roots, and `ignorePaths` are destination-relative.
+# `includePaths`/`excludePaths` are relative to each content source before
+# `newRootPath` re-roots. For a `directory:` source, that source is the
+# configured subdirectory, not necessarily the upstream checkout root.
+# `ignorePaths` are relative to each contents destination.
 # Brace groups from subtree.yaml are expanded to explicit globs.
 
 apiVersion: vendir.k14s.io/v1alpha1
@@ -423,18 +427,23 @@ directories:
     - src/bridge/bitcoin_socks_reset.cpp
     legalPaths: []
 
-# === Test fixtures — nested landing, flattened by vendor-sync.sh ===
-# The four JSONs come from two different upstream dirs and must land flat
-# in Fixtures/ (test code loads them via subdirectory: "Fixtures"). vendir
-# forbids overlapping contents paths, so they arrive repo-relative and the
-# wrapper's fixup stage moves them up and removes the skeleton dirs.
+# === Test fixtures — semantic slices ===
+# The three JSONs come from two different upstream dirs. Two contents
+# entries put them in semantic subfolders. The transitional selective
+# sync replaces those two subfolders but not the shared Fixtures/ root,
+# so fixture-root strays are outside vendir's transitional reproduction
+# guarantee; the test bundle loads the nested paths directly. Brace
+# expansion remains a later recipe-rewrite step (T016).
 - path: Tests/BitcoinTests/Fixtures
   contents:
-  - path: .
-    directory: {path: .vendir-upstream/bitcoin}
+  - path: rpc
+    directory: {path: .vendir-upstream/bitcoin/test/functional/data}
     includePaths:
-    - test/functional/data/rpc_getblockstats.json
-    - test/functional/data/rpc_decodescript.json
-    - test/functional/data/rpc_psbt.json
-    - src/test/data/blockfilters.json
+    - rpc_decodescript.json
+    - rpc_getblockstats.json
+    legalPaths: []
+  - path: blockfilters
+    directory: {path: .vendir-upstream/bitcoin/src/test/data}
+    includePaths:
+    - blockfilters.json
     legalPaths: []

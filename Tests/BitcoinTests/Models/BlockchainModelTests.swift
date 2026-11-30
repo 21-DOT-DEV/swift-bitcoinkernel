@@ -251,7 +251,7 @@ struct BlockchainModelTests {
             Bundle.module.url(
                 forResource: "blockfilters",
                 withExtension: "json",
-                subdirectory: "Fixtures"
+                subdirectory: "Fixtures/blockfilters"
             ),
             "Missing upstream fixture blockfilters.json"
         )
@@ -391,7 +391,7 @@ struct BlockchainModelTests {
             Bundle.module.url(
                 forResource: "rpc_getblockstats",
                 withExtension: "json",
-                subdirectory: "Fixtures"
+                subdirectory: "Fixtures/rpc"
             ),
             "Missing upstream fixture rpc_getblockstats.json"
         )
