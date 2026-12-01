@@ -196,18 +196,18 @@ a universal rule: a future patch to a library slice needs the directory
 that matches its upstream subfolder, or manual validation.
 
 **Hand-written files.** vendir empties each destination before copying;
-`ignorePaths` keeps the project-owned files in place. Folders that are
-wholly hand-written use a glob (`include/*` in both Bitcoin targets,
-`src/bridge/*`), so a new bridge file survives without a config edit;
-the rest are literal paths. A glob must match files only, since vendir
-aborts when an `ignorePaths` match is a directory. The `include/*` entries
-depend on PR 2 deleting the only current subdirectory,
-`Sources/bitcoind/include/config/`; adding any later subdirectory requires
-replacing the broad glob with explicit file patterns in the same change.
-Patched files are deliberately not preserved: keeping their bytes across a
-sync would hide a patch that no longer fits. One caveat remains: a future
-upstream file landing at an `ignorePaths` destination would be shadowed by
-the local one.
+`ignorePaths` keeps the project-owned files in place. Every entry is a
+literal file path. vendir copies a preserved local file over a colliding
+upstream file without warning, so this override power stays explicitly
+enumerated: adding a support file requires a recipe edit and a matching
+release-bump probe edit in the same change. File-only glob entries were
+considered for the wholly hand-written `include/` and `src/bridge/`
+folders and rejected; exact enumeration costs little at this file count
+and keeps the shadow probe one-to-one with the preserve set. Patched files
+are deliberately not preserved: keeping their bytes across a sync would
+hide a patch that no longer fits. One caveat remains: a future upstream
+file landing at an `ignorePaths` destination would be shadowed by the
+local one.
 
 **No copies of upstream headers.** Two files that used to be duplicates
 are hand-written forwarding headers whose only payload is an include of
@@ -298,7 +298,7 @@ the inputs most likely to require coordinated local changes; and the shadow
 probe exists because a locally preserved file can hide a newly shipped
 upstream file. The probe list is executable in the guide rather than copied
 here. Any later `ignorePaths` change updates the guide's probe list in the
-same commit, because adding or broadening an `ignorePaths` entry can create
+same commit, because adding or changing an `ignorePaths` entry can create
 shadowing even without a release bump. `minimumRequiredVersion` is a floor,
 not a pin: run the vendir version the workflow pins.
 
@@ -328,9 +328,10 @@ task:
    the unused fourth fixture, and remove the flattening fixup from the old
    script.
 4. **Byte-preserving `vendir.yml` rewrite** — filter the download, copy
-   libraries from their own upstream subfolders, use brace patterns and
-   file-only `ignorePaths` globs, update the instruction documents that
-   depended on a Git checkout, and prove the copied tree does not change.
+   libraries from their own upstream subfolders, use brace patterns for
+   source selection, keep `ignorePaths` as literal file paths, update the
+   instruction documents that depended on a Git checkout, and prove the
+   copied tree does not change.
 5. **Patch relocation and script retirement** — rewrite the patches to
    `Sources/...` paths, delete `Scripts/vendor-sync.sh`, and update the
    operational documents that would otherwise still name it.

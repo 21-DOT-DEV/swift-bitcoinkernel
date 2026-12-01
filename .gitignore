@@ -178,9 +178,9 @@ Tuist/.build
 *.mobileprovision
 .mcp.json
 
-# vendir scratch — `.vendir-tmp*` staging plus the gitignored upstream
-# checkout `.vendir-upstream/` that vendir.yml's `git:` entry populates and
-# the `directory:` slices copy from (replaces the committed Vendor/ mirror).
+# vendir scratch — `.vendir-tmp*` staging plus `.vendir-upstream/`, the
+# filtered Bitcoin Core download that vendir.yml's `git:` entry populates
+# and the `directory:` slices copy from (replaces the committed Vendor/ mirror).
 .vendir-tmp*
 .vendir-upstream/
 

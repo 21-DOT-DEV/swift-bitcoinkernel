@@ -11,19 +11,19 @@
 #
 #   1. `vendir sync -d .vendir-upstream/bitcoin` — the lone `git:` entry
 #      fetches bitcoin/bitcoin at the pinned ref into the gitignored
-#      `.vendir-upstream/` checkout. This is the only network fetch. The
-#      tree is pristine only between stage 1 and stage 2 — after a run it
-#      holds patched bytes, so validating patches against pristine
-#      upstream (the role `patches/UPSTREAMING.md` documents) requires a
-#      detached `git worktree` of this checkout's locked HEAD, or
-#      re-running stage 1 (`vendir sync -d .vendir-upstream/bitcoin`).
+#      `.vendir-upstream/` filtered file tree. This is the only network
+#      fetch. The tree is pristine only between stage 1 and stage 2 — after
+#      a run it holds patched bytes and has no Git metadata, so validating
+#      patches against pristine upstream (the role `patches/UPSTREAMING.md`
+#      documents) requires a separate upstream clone or re-running stage 1
+#      (`vendir sync -d .vendir-upstream/bitcoin`).
 #
 #   2. `git apply --directory=.vendir-upstream/bitcoin patches/bitcoin/*.patch`
-#      — re-apply the five maintained patches to the pristine clone before
-#      anything slices it. One `--check` across the whole set runs first,
-#      so a patch that no longer applies aborts before ANY write — that
-#      failure IS the drift tripwire (the constitution's "reapply after
-#      every extraction" requirement).
+#      — re-apply the five maintained patches to the pristine filtered
+#      download before anything slices it. One `--check` across the whole
+#      set runs first, so a patch that no longer applies aborts before ANY
+#      write — that failure IS the drift tripwire (the constitution's
+#      "reapply after every extraction" requirement).
 #
 #   3. `vendir sync -d <each slice>` — `directory:` slices copy the
 #      PATCHED cache into Sources/ and Tests/ (local copies, no refetch).
@@ -36,7 +36,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Only --locked is accepted. Directory selection is fixed below on purpose:
-# a bare `vendir sync` in stage 3 would re-select the git: checkout too,
+# a bare `vendir sync` in stage 3 would re-select the git: download too,
 # wiping the just-applied patches before the slices copy — and arbitrary
 # `-d` passthrough would reorder that same class of bug.
 LOCKED_FLAG=""
@@ -49,7 +49,7 @@ if [[ $# -ne 0 ]]; then
     exit 2
 fi
 
-echo "==> vendir sync (upstream checkout)"
+echo "==> vendir sync (filtered upstream download)"
 vendir sync $LOCKED_FLAG -d .vendir-upstream/bitcoin
 
 echo "==> git apply patches/bitcoin/*.patch"
@@ -65,9 +65,9 @@ git apply --directory=.vendir-upstream/bitcoin patches/bitcoin/*.patch
 
 echo "==> vendir sync (directory slices)"
 # `-d` on every directory: destination — never the bare sync. A bare
-# `vendir sync` re-syncs `.vendir-upstream/bitcoin` as well, re-checking
-# out the pristine ref over the patched tree so UNPATCHED bytes land in
-# Sources/ (observed: logging.cpp, rpc/server.h, compat.h regressed).
+# `vendir sync` re-syncs `.vendir-upstream/bitcoin` as well, replacing the
+# patched file tree with a pristine filtered download so UNPATCHED bytes
+# land in Sources/ (observed: logging.cpp, rpc/server.h, compat.h regressed).
 # Each selected contents destination still gets its own full wipe+replace;
 # for the fixture slices those destinations are the rpc/ and blockfilters/
 # subfolders, not their shared Fixtures/ parent.

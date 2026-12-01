@@ -55,16 +55,21 @@ stale or missing nullability entries.
 ## 3. Probe for shadowed local files
 
 `ignorePaths` keeps hand-written local files in place while vendir replaces
-each destination. If upstream starts shipping a file at a path the recipe
-would copy, the local file can hide that upstream file. Translate every
-`ignorePaths` entry back to the upstream path its slice copies. For the four
-library slices, prepend their upstream folder. For the two Bitcoin target
-slices, the destination prefix is already upstream-relative.
+each destination. vendir copies a preserved local file over a colliding
+upstream file without warning, so every entry is a literal path and every
+distinct upstream path it can shadow is probed here. Translate each entry
+back to the upstream path its slice copies. For the four library slices,
+prepend their upstream folder. For the two Bitcoin target slices, the
+destination prefix is already upstream-relative; both targets' top-level
+module maps therefore probe the same upstream path once.
 
 Run the probe against the intended release. No output is the passing result
 for every probe. Any output means upstream now ships a file at or near a
 locally preserved path; review whether to delete the local file, rename it,
-or carry an explicit patch.
+or carry an explicit patch. Some probes are deliberately conservative — for
+example, the current source filters would not copy a top-level upstream
+`include/` file into either Bitcoin target — but any output still requires
+review because the recipe may broaden before the file matters.
 
 ```sh
 probe() {
@@ -90,9 +95,9 @@ probe src/bridge/bitcoin_rpc.cpp
 probe src/bridge/bitcoin_socks_reset.cpp
 ```
 
-Run the same probe when adding or broadening an `ignorePaths` entry, even
-without a release bump. In that case use the currently pinned tag as the
-probed release.
+Run the same probe when adding or changing an `ignorePaths` entry, even
+without a release bump. Entries stay literal rather than broadening into
+patterns. In that case use the currently pinned tag as the probed release.
 
 ## 4. Update the pin and sync
 
