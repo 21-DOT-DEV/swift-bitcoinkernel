@@ -108,18 +108,18 @@ finds every synced fixture in its new location.
 
 ## Phase 6 — Byte-preserving `vendir.yml` rewrite (PR 4)
 
-- [ ] T016 Rewrite the recipe so the download is filtered at fetch time,
+- [x] T016 Rewrite the recipe so the download is filtered at fetch time,
   library entries copy from their own upstream subfolders, brace patterns
-  replace expanded globs, wholly hand-written folders use file-only
-  `ignorePaths` globs, the lock is regenerated, and the stale
-  `crc32c_config` template comment is corrected · `vendir.yml`,
+  replace expanded source-selection globs, `ignorePaths` remains a literal
+  file list, the lock is regenerated, and the stale `crc32c_config`
+  template comment is corrected · `vendir.yml`,
   `vendir.lock.yml`, `.gitignore`; update the instruction documents that
   treat the download as a Git checkout: `patches/README.md`,
   `patches/UPSTREAMING.md`, `patches/bitcoin/cmake-ios-library-build.md`, and
   `patches/bitcoin/tvos-execvp-feasibility.md`; update
   `Development/Guides/bumping-bitcoin-core.md`, which carries the executable
   bump-review probe, so that probe matches the rewritten `ignorePaths` set
-- [ ] T017 Prove the rewrite is byte-preserving by replaying the transitional
+- [x] T017 Prove the rewrite is byte-preserving by replaying the transitional
   sync, requiring no difference in the committed vendored tree, and running
   the `ignorePaths` shadow probe against the pinned release · scoped
   `git status --porcelain --ignored=matching`

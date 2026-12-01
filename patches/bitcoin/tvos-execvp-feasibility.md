@@ -28,7 +28,7 @@ Three places in `Sources/bitcoind/` and `Sources/libbitcoinkernel/` reference su
 
 ## Who actually calls these in our build
 
-`util::ExecVp` has **zero call sites** in our extracted sources. The only caller in upstream Bitcoin Core is `src/bitcoin.cpp` (in the `.vendir-upstream/bitcoin` checkout) — the unified multicall binary entry point that dispatches to `bitcoin-cli` / `bitcoin-tx` / `bitcoin-wallet` / `bitcoin-util` by re-exec'ing the right helper. That file is NOT in `vendir.yml`'s slice set; we ship only the `bitcoind` entry point (`bitcoind_main`, renamed via `MAIN_FUNCTION`), not the multicall dispatcher.
+`util::ExecVp` has **zero call sites** in our extracted sources. The only caller in upstream Bitcoin Core is `src/bitcoin.cpp` (present in the filtered `.vendir-upstream/bitcoin` download) — the unified multicall binary entry point that dispatches to `bitcoin-cli` / `bitcoin-tx` / `bitcoin-wallet` / `bitcoin-util` by re-exec'ing the right helper. That file is NOT copied into `Sources/bitcoind`; we ship only the `bitcoind` entry point (`bitcoind_main`, renamed via `MAIN_FUNCTION`), not the multicall dispatcher.
 
 `subprocess::Popen` is instantiated only inside `RunCommandParseJSON` (`run_command.cpp:28`). That whole function body is `#ifdef ENABLE_EXTERNAL_SIGNER` — without the define, it throws and the Popen template never instantiates, so `fork()` and `execvp()` inside it never get codegen'd. `ENABLE_EXTERNAL_SIGNER` is **not** defined anywhere in our `Package.swift` (verified — see `CXXSetting.bitcoinSettings`).
 

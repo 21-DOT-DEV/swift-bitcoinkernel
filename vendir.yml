@@ -1,56 +1,46 @@
 # Managed by vendir — https://carvel.dev/vendir
 #
-# Declarative source-vendoring config — the successor to `subtree.yaml`,
-# the `swift package plugin subtree-sync` plugin, and the committed
-# `Vendor/bitcoin` mirror (git-subtree squashes), all removed in spec
-# 006-vendir-migration Phase 2. This file is the authority for the
-# extracted trees. Drive it through `Scripts/vendor-sync.sh`, not bare
-# `vendir sync` — the vendored trees are only correct after that
-# script's patch-apply stage (below).
+# This file pins Bitcoin Core and copies the files the Swift package builds
+# from into Sources/ and Tests/. Drive it through `Scripts/vendor-sync.sh`,
+# not bare `vendir sync` — the vendored trees are correct only after that
+# script applies the patches in patches/bitcoin/ to the downloaded files:
 #
-# Fetch shape: ONE `git:` contents entry clones bitcoin/bitcoin at the
-# pinned ref into `.vendir-upstream/bitcoin/` — gitignored scratch that also
-# serves as the `git apply --check` validation tree for patches/ (the role
-# `Vendor/bitcoin` played). Every other entry is a `directory:` slice that
-# copies a filtered subset of that checkout — local copies, no refetch.
-# Why: released vendir fetches once per `git:` contents entry with no
-# cross-entry cache (carvel-dev/vendir#101) and fetches *every* ref for a
-# named tag (carvel-dev/vendir#453, unshipped at 0.47.0). bitcoin/bitcoin
-# carries ~715 refs, so per-destination `git:` entries would download the
-# same several-hundred-MB pack ~8 times. This is swift-openssl's
-# cache+slice shape, minus its wrapper and provenance sidecar — our cache
-# entry IS a git source, so `vendir.lock.yml` records the real upstream
-# commit SHA.
+#   Scripts/vendor-sync.sh          # sync the pinned ref
+#   Scripts/vendor-sync.sh --locked # reproduce the committed lock
 #
-# ignorePaths contract: a full sync replaces each `directories[].path` as
-# a whole. A selective `-d` sync is partial and replaces only each
-# selected contents destination, which can be narrower than that parent
-# path. `ignorePaths` carries the listed files across the wipe —
-# hand-written modulemaps, build-config headers, the
-# `src/bridge/` shims, and the `include/` umbrella trees (patches/README.md
-# § "Custom build files"). Entries must be literal FILE paths: vendir
-# stats each glob match and aborts on a directory, so `include/**` is
-# fatal wherever `include/` holds a subdirectory (observed at
-# Sources/bitcoind/include/config). Patch-touched files are NOT
-# ignored: they sync fresh and `vendor-sync.sh` re-applies the `.patch`
-# artifacts, so upstream drift under a patch fails loudly at sync time.
-# `src/compat/compat.h` therefore rides the normal `src/**/*.h` sync — its
-# subtree-era exclusion is dropped and `main-function-guard.patch` owns the
-# delta. Caveat: a future upstream file landing at one of these exact
-# destination paths would be silently shadowed — the planned
-# `vendir-check.yml` (T010/T011, not yet landed) probes the synced cache
-# for that.
+# How it works:
 #
-# License files ride with the vendored code (the sibling spec's precedent):
-# bitcoin's `COPYING` into the two bitcoin-code targets, each vendored
-# library's own license into its tree — all excluded in Package.swift so
-# SPM doesn't warn on unhandled files.
-#
-# `includePaths`/`excludePaths` are relative to each content source before
-# `newRootPath` re-roots. For a `directory:` source, that source is the
-# configured subdirectory, not necessarily the upstream checkout root.
-# `ignorePaths` are relative to each contents destination.
-# Brace groups from subtree.yaml are expanded to explicit globs.
+# - The first entry is the only network fetch. It downloads the pinned tag
+#   into the gitignored .vendir-upstream/bitcoin folder and keeps C/C++
+#   sources, license texts, three JSON test files, and three build-setting
+#   templates. That folder is a filtered file tree, not a Git checkout.
+#   vendir syncs entries in the order written, so every later entry copies
+#   from that folder. vendir.lock.yml records the commit the tag resolved
+#   to. Released vendir still fetches every ref for a named tag
+#   (carvel-dev/vendir#453), so filtering reduces the tree on disk, not the
+#   network transfer.
+# - vendir empties each destination before copying. `ignorePaths` names the
+#   exact hand-written files it must leave in place (see "Custom build
+#   files" in patches/README.md). Entries are literal file paths, not
+#   patterns: vendir copies a preserved local file over any colliding
+#   upstream file without warning, so every use of that override power is
+#   explicit. Development/Guides/bumping-bitcoin-core.md probes the same
+#   literal paths against upstream during a release bump. A new
+#   hand-written file outside those entries is deleted by the next sync.
+# - Patch-touched files are not preserved. They sync fresh and
+#   vendor-sync.sh re-applies the `.patch` artifacts, so upstream drift
+#   under a patch fails loudly at sync time.
+# - Patterns are relative to each entry's source folder, and braces expand:
+#   `{a,b}/*.{h,cc}`. `ignorePaths` remain literal even where include and
+#   exclude patterns use braces.
+# - `legalPaths: []` turns off vendir's automatic license pickup so every
+#   copied file is named by an `includePaths` line. License files ride with
+#   the vendored code and are excluded in Package.swift so SwiftPM does not
+#   warn about unhandled files.
+# - The libbitcoinkernel source list appears twice: included under
+#   Sources/libbitcoinkernel and excluded under Sources/bitcoind. Keep the
+#   two lists identical. A file in both targets fails the build with
+#   duplicate symbols, and a file in neither fails it with missing symbols.
 
 apiVersion: vendir.k14s.io/v1alpha1
 kind: Config
@@ -58,9 +48,10 @@ minimumRequiredVersion: 0.47.0
 
 directories:
 
-# === Upstream checkout — the only network fetch ===
-# Pristine bitcoin/bitcoin at the pinned ref. vendir syncs directories in
-# config order, so this lands first and every slice below copies from it.
+# === Filtered upstream download — the only network fetch ===
+# Bitcoin Core at the pinned ref, filtered by file type. vendir syncs
+# directories in config order, so this lands first and every slice below
+# copies from it.
 - path: .vendir-upstream/bitcoin
   contents:
   - path: .
@@ -69,6 +60,19 @@ directories:
       ref: v31.0 # annotated, GPG-signed upstream release tag
       depth: 1
       skipInitSubmodules: true
+    includePaths:
+    - 'src/**/*.{h,c,cc,cpp}'
+    - COPYING
+    - 'src/{crc32c,leveldb,minisketch}/LICENSE'
+    - 'src/{secp256k1,crypto/ctaes}/COPYING'
+    - 'test/functional/data/rpc_{decodescript,getblockstats}.json'
+    - src/test/data/blockfilters.json
+    # Templates behind the hand-written build-setting headers. Nothing copies
+    # them into Sources/. Diff them across a release bump to see whether
+    # those headers need new settings.
+    - cmake/bitcoin-build-config.h.in
+    - src/crc32c/src/crc32c_config.h.in
+    - src/leveldb/port/port_config.h.in
     legalPaths: []
 
 # === Vendored C/C++ libraries (each its own SPM target) ===
@@ -76,52 +80,27 @@ directories:
 - path: Sources/crc32c
   contents:
   - path: .
-    directory: {path: .vendir-upstream/bitcoin}
-    newRootPath: src/crc32c
+    directory: {path: .vendir-upstream/bitcoin/src/crc32c}
     includePaths:
-    - src/crc32c/include/**/*.h
-    - src/crc32c/include/**/*.cc
-    - src/crc32c/src/**/*.h
-    - src/crc32c/src/**/*.cc
-    - src/crc32c/LICENSE
+    - '{include,src}/**/*.{h,cc}'
+    - LICENSE
     excludePaths:
-    - '**/*_unittest*'
-    - '**/*_test_main*'
-    - '**/*_benchmark*'
-    - '**/*_capi_*'
-    - '**/*_extend_*'
+    - '**/*_{unittest,test_main,benchmark,capi_,extend_}*'
     ignorePaths:
     - include/module.modulemap
-    - include/crc32c/crc32c_config.h # generated; upstream ships only crc32c_config.h.cmakein
+    - include/crc32c/crc32c_config.h # generated; upstream ships only crc32c_config.h.in
     legalPaths: []
 
 - path: Sources/leveldb
   contents:
   - path: .
-    directory: {path: .vendir-upstream/bitcoin}
-    newRootPath: src/leveldb
+    directory: {path: .vendir-upstream/bitcoin/src/leveldb}
     includePaths:
-    - src/leveldb/include/**/*.h
-    - src/leveldb/include/**/*.cc
-    - src/leveldb/db/**/*.h
-    - src/leveldb/db/**/*.cc
-    - src/leveldb/helpers/**/*.h
-    - src/leveldb/helpers/**/*.cc
-    - src/leveldb/port/**/*.h
-    - src/leveldb/port/**/*.cc
-    - src/leveldb/table/**/*.h
-    - src/leveldb/table/**/*.cc
-    - src/leveldb/util/**/*.h
-    - src/leveldb/util/**/*.cc
-    - src/leveldb/LICENSE
+    - '{include,db,helpers,port,table,util}/**/*.{h,cc}'
+    - LICENSE
     excludePaths:
     - '**/*_test.cc'
-    - '**/testharness*'
-    - '**/testutil*'
-    - '**/env_windows*'
-    - '**/leveldbutil*'
-    - '**/port_example*'
-    - '**/windows_logger*'
+    - '**/{testharness,testutil,env_windows,leveldbutil,port_example,windows_logger}*'
     ignorePaths:
     - include/leveldb/helpers/memenv/memenv.h # hand-written forwarding header
     - include/module.modulemap
@@ -131,18 +110,12 @@ directories:
 - path: Sources/minisketch
   contents:
   - path: .
-    directory: {path: .vendir-upstream/bitcoin}
-    newRootPath: src/minisketch
+    directory: {path: .vendir-upstream/bitcoin/src/minisketch}
     includePaths:
-    - src/minisketch/include/**/*.h
-    - src/minisketch/include/**/*.cpp
-    - src/minisketch/src/**/*.h
-    - src/minisketch/src/**/*.cpp
-    - src/minisketch/LICENSE
+    - '{include,src}/**/*.{h,cpp}'
+    - LICENSE
     excludePaths:
-    - '**/bench*'
-    - '**/test*'
-    - '**/clmul_*'
+    - '**/{bench,test,clmul_}*'
     ignorePaths:
     - include/module.modulemap
     legalPaths: []
@@ -150,22 +123,12 @@ directories:
 - path: Sources/secp256k1
   contents:
   - path: .
-    directory: {path: .vendir-upstream/bitcoin}
-    newRootPath: src/secp256k1
+    directory: {path: .vendir-upstream/bitcoin/src/secp256k1}
     includePaths:
-    - src/secp256k1/include/**/*.h
-    - src/secp256k1/include/**/*.c
-    - src/secp256k1/src/**/*.h
-    - src/secp256k1/src/**/*.c
-    - src/secp256k1/COPYING
+    - '{include,src}/**/*.{h,c}'
+    - COPYING
     excludePaths:
-    - '**/bench*'
-    - '**/test*'
-    - '**/unit_test*'
-    - '**/ctime_tests*'
-    - '**/precompute_ecmult*'
-    - '**/scalar_low*'
-    - '**/field_5x52_asm_impl*'
+    - '**/{bench,test,unit_test,ctime_tests,precompute_ecmult,scalar_low,field_5x52_asm_impl}*'
     - '**/wycheproof/**'
     ignorePaths:
     - include/module.modulemap
@@ -274,16 +237,7 @@ directories:
     - src/util/time.cpp
     - src/util/tokenpipe.cpp
     excludePaths:
-    - '**/crc32c/**'
-    - '**/leveldb/**'
-    - '**/minisketch/**'
-    - '**/secp256k1/**'
-    - '**/wallet/**'
-    - '**/zmq/**'
-    - '**/qt/**'
-    - '**/test/**'
-    - '**/bench/**'
-    - '**/ipc/**'
+    - '**/{crc32c,leveldb,minisketch,secp256k1,wallet,zmq,qt,test,bench,ipc}/**'
     ignorePaths:
     - include/bitcoinkernel.h
     - include/libbitcoinkernel.apinotes
@@ -303,31 +257,16 @@ directories:
     - COPYING
     - src/ipc/exception.h
     - src/wallet/**/*.h
-    - src/**/*.cpp
-    - src/**/*.c
+    - 'src/**/*.{cpp,c}'
     excludePaths:
-    - '**/crc32c/**'
-    - '**/leveldb/**'
-    - '**/minisketch/**'
-    - '**/secp256k1/**'
+    - '**/{crc32c,leveldb,minisketch,secp256k1,zmq,qt,test,bench}/**'
     - '**/dummywallet.cpp'
-    - '**/zmq/**'
-    - '**/qt/**'
-    - '**/test/**'
-    - '**/bench/**'
-    - '**/ipc/**/*.cpp'
-    - '**/ipc/**/*.c'
-    - '**/bitcoin.cpp'
-    - '**/bitcoin-cli.cpp'
-    - '**/bitcoin-tx.cpp'
-    - '**/bitcoin-wallet.cpp'
-    - '**/bitcoin-util.cpp'
-    - '**/bitcoin-chainstate.cpp'
-    - '**/bitcoin-node.cpp'
-    - '**/bitcoin-gui.cpp'
-    - '**/bitcoin-qt.cpp'
-    - '**/crypto/ctaes/bench.c'
-    - '**/crypto/ctaes/test.c'
+    - '**/ipc/**/*.{cpp,c}'
+    # Entry points of the other upstream programs. These basename patterns
+    # are location-independent so an upstream file move remains excluded.
+    - '**/bitcoin{,-cli,-tx,-util,-wallet,-chainstate}.cpp'
+    - '**/bitcoin-{node,gui,qt}.cpp'
+    - '**/crypto/ctaes/{bench,test}.c'
     # --- the libbitcoinkernel .cpp set (same literal list, negative polarity) ---
     - src/kernel/bitcoinkernel.cpp
     - src/kernel/chain.cpp
@@ -432,15 +371,13 @@ directories:
 # entries put them in semantic subfolders. The transitional selective
 # sync replaces those two subfolders but not the shared Fixtures/ root,
 # so fixture-root strays are outside vendir's transitional reproduction
-# guarantee; the test bundle loads the nested paths directly. Brace
-# expansion remains a later recipe-rewrite step (T016).
+# guarantee; the test bundle loads the nested paths directly.
 - path: Tests/BitcoinTests/Fixtures
   contents:
   - path: rpc
     directory: {path: .vendir-upstream/bitcoin/test/functional/data}
     includePaths:
-    - rpc_decodescript.json
-    - rpc_getblockstats.json
+    - 'rpc_{decodescript,getblockstats}.json'
     legalPaths: []
   - path: blockfilters
     directory: {path: .vendir-upstream/bitcoin/src/test/data}

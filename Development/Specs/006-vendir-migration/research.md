@@ -29,12 +29,12 @@ its five small vendored inputs. Alternatives considered:
   and the changes flow upstream (bidirectional). This repository is a
   one-directional consumer: local diffs live as `.patch` artifacts in
   `patches/`, applied downstream of extraction. A mirror earns nothing a
-  gitignored checkout can't provide.
+  gitignored download can't provide.
 
-## 2. Fetch shape — one `git:` checkout + `directory:` slices
+## 2. Fetch shape — one `git:` download + `directory:` slices
 
 **Single `git:` contents entry into `.vendir-upstream/bitcoin`; every
-extraction destination is a `directory:` slice of that checkout.**
+extraction destination is a `directory:` slice of that filtered download.**
 Decided by vendir's fetch internals, verified in the v0.47.0 source:
 
 - Each `git:` contents entry performs its own fetch; there is no
@@ -65,9 +65,11 @@ implemented the same inside vendir (clone → slices) with a wrapper
 executable and a provenance sidecar; ours is leaner because the download
 entry itself is a `git:` source, so `vendir.lock.yml` records the real
 upstream commit SHA natively — no sidecar needed. The download folder
-is also what `patches/UPSTREAMING.md` checks patches against
-(previously `Vendor/bitcoin`); it is never patched, so it is untouched
-upstream at all times. Alternatives:
+also participates in patch validation, the role `Vendor/bitcoin` used
+to fill, but its state depends on the migration phase: the transitional
+`vendor-sync.sh` patches it before slicing, so pristine validation uses
+a fresh clone; after the patch relocation it is never patched and stays
+untouched upstream at all times. Alternatives:
 
 - **~8 `git:` entries, one per destination** — the sibling's shape;
   rejected on fetch economics (their total upstream is ~25 MB across five
@@ -132,9 +134,10 @@ patched bytes across the sync makes a rotten patch invisible. It remains
 correct for files that are project-owned with no upstream counterpart:
 module-map stubs, build-setting headers, the Swift bridge sources, the
 apinotes file, and the two forwarding headers (§4). Two empirical
-constraints: an `ignorePaths` glob must match files only, because vendir
-aborts on a directory match, and preservation carries working-tree
-bytes, so it cannot resurrect a file already deleted.
+constraints shaped the literal-path decision and would constrain any
+future pattern: an `ignorePaths` glob must match files only, because
+vendir aborts on a directory match, and preservation carries
+working-tree bytes, so it cannot resurrect a file already deleted.
 
 ## 4. Layout — two shapes vendir can't express, removed instead of fixed up
 
@@ -268,12 +271,16 @@ calling that failure a flake.
   `bitcoin-config.h` that nothing includes, and `bitcoind`'s duplicate
   `bitcoin-build-info.h`), which PR 2 deletes. Upstream headers are almost
   all read, so `src/**/*.h` is already tight.
-- Preserve set (`ignorePaths`): globs for the wholly hand-written
-  folders (`include/*` in both Bitcoin targets, `src/bridge/*`) and
-  literal paths elsewhere: the four library module maps, the two
-  generated-from-template headers (`crc32c_config.h`, `port_config.h`),
-  the kernel's two `bitcoin-build-*.h` files, and the `memenv.h`
-  forwarding header.
+- Preserve set (`ignorePaths`): literal paths everywhere. File-only globs
+  for the wholly hand-written folders (`include/*` in both Bitcoin
+  targets, `src/bridge/*`) were considered and rejected because vendir
+  silently lets a preserved local file override a colliding upstream file;
+  exact enumeration keeps the release-bump shadow probe one-to-one with
+  the preserve set. The entries cover the four library module maps, the
+  two generated-from-template headers (`crc32c_config.h`,
+  `port_config.h`), the kernel's two `bitcoin-build-*.h` files, the
+  `memenv.h` forwarding header, the two Bitcoin targets' hand-written
+  `include/` files, and the `src/bridge/` files.
 - Upstream license files present at v31.0: `COPYING` (repo root +
   `src/secp256k1/` + `src/crypto/ctaes/`), `LICENSE` (`src/crc32c`,
   `src/leveldb`, `src/minisketch`) — each rides its slice with a
