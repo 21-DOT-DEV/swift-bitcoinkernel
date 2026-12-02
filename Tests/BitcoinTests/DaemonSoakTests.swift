@@ -17,7 +17,7 @@ import bitcoind
 
 /// Drives several `Daemon.start` → bootstrap → `stop` → `waitUntilStopped`
 /// cycles in a single process to prove the in-process-restart patches
-/// (`patches/bitcoin/{rpc-server-reset,shutdown-reset}`) hold up: a second
+/// (`Development/Patches/bitcoin/{rpc-server-reset,shutdown-reset}`) hold up: a second
 /// and later `bitcoind_main()` must not trip the process-global asserts.
 ///
 /// Gated behind `RUN_SOAK_TESTS=1` and run alone so it owns the one daemon a

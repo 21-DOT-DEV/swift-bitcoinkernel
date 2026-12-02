@@ -22,8 +22,8 @@ Sources/crc32c/**            linguist-vendored
 
 # Hand-written project files committed inside the vendored trees. These are
 # NOT vendir-sliced — `vendir.yml`'s `ignorePaths` carries them across each
-# sync's wipe-and-copy. See `patches/README.md` § "Custom build files" for
-# the maintenance contract.
+# sync's wipe-and-copy. See `Development/Patches/README.md` § "Custom build
+# files" for the maintenance contract.
 Sources/bitcoind/include/module.modulemap            linguist-vendored=false
 Sources/bitcoind/include/bitcoin-build-config.h      linguist-vendored=false
 Sources/bitcoind/include/bitcoind.h                  linguist-vendored=false
@@ -46,7 +46,6 @@ Sources/crc32c/include/crc32c/crc32c_config.h        linguist-vendored=false
 
 # Vendor / development directories
 Projects/**                 export-ignore
-patches/**                  export-ignore
 .build/**                   export-ignore linguist-vendored
 .github/**                  export-ignore linguist-vendored
 .swiftpm/**                 export-ignore linguist-vendored
@@ -59,7 +58,6 @@ Dockerfile                  export-ignore
 .dockerignore               export-ignore
 vendir.yml                  export-ignore
 vendir.lock.yml             export-ignore
-Scripts/**                  export-ignore
 
 # Git and editor files
 .gitignore                  export-ignore

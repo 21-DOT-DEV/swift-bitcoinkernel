@@ -32,7 +32,7 @@ diff --git a/src/compat/compat.h b/src/compat/compat.h
 +#endif
 ```
 
-This is the `.patch` artifact verbatim; it matches the vendored v31.0 tree (`src/compat/compat.h:90-99`) and applies cleanly to it. The section is unchanged on master (checked 2026-07-02); rebase onto current `master` before opening the PR.
+This diff shows the upstream-shaped change, not the `.patch` artifact verbatim: the artifact carries the same hunks with this repository's `Sources/...` paths so it applies after `vendir sync` (the conversion is in [`UPSTREAMING.md`](../UPSTREAMING.md)). The change matches the vendored v31.0 tree (`src/compat/compat.h:90-99`) and applies cleanly to it through that conversion. The section is unchanged on master (checked 2026-07-02); rebase onto current `master` before opening the PR.
 
 ## Writing the PR
 

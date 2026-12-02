@@ -13,7 +13,7 @@ superseded_by: null
 
 ADR 0010 moved vendoring to vendir and made `Scripts/vendor-sync.sh` the
 maintainer command. The script existed for three things vendir cannot do
-in one pass: apply the five `patches/bitcoin/*.patch` files to the
+in one pass: apply the five patch files then under `patches/bitcoin/` to the
 downloaded checkout between the fetch and the copies, duplicate one
 LevelDB header into a second location, and flatten four JSON test files
 from two upstream folders into one. Each forced ordering the config
@@ -27,7 +27,7 @@ command; the question was where it runs.
 ## Decision
 
 The sync is `vendir sync` followed by
-`cat patches/bitcoin/*.patch | git apply -`,
+`cat Development/Patches/bitcoin/*.patch | git apply -`,
 and the script is deleted. Concatenating the patch files is load-bearing:
 `git apply` then reads one ordered patch series and validates it in memory
 before writing, so a failure anywhere in the series writes nothing. Passing
@@ -93,7 +93,7 @@ or concatenation can make an otherwise valid series fail with a misleading
 patch-context error. A new Bitcoin Core release that changes code under a
 patch stops `git apply` with the target file's name, not the patch file's
 name. Patch files no longer apply to an upstream checkout as
-written: `patches/UPSTREAMING.md` carries the `-p3` commands, and a
+written: `Development/Patches/UPSTREAMING.md` carries the `-p3` commands, and a
 patched file that moves between the `bitcoind` and `libbitcoinkernel`
 targets needs its patch path edited. The download folder is no longer a
 git checkout, so anything needing the full upstream tree (the CMake
@@ -117,3 +117,24 @@ plan and research documents were corrected then; this record was not, and
 read as if the header were still a single line. The text above now drops the
 count rather than restating a new one. The decision itself — hand-written
 forwarding headers kept by `ignorePaths` — is unchanged.
+
+## Correction, 2026-12-01
+
+The T018–T020 implementation completes the tasks this record anticipated:
+`Scripts/vendor-sync.sh` is deleted, and the patch artifacts live under
+`Development/Patches/`. The transitional Consequences clause that kept the
+script operational "until the recipe rewrite lands" is therefore historical,
+and the `vendir.yml` header is the live command authority it already names.
+
+Implementation review surfaced three operational caveats. First, the copy
+step necessarily runs before the patch step, so a failed patch leaves freshly
+copied pristine files in `Sources/`; the concatenated series is validated
+before writing, so a patch-context failure writes no partial patch result,
+and the recovery is to fix the patch and rerun the patch command or the whole
+pair. Second, post-slice patches write only the destination paths they name;
+copying a patched upstream file into another vendored slice requires a second
+destination path or other explicit handling. Third, the `-p3` conversion is
+correct for the current root-mapped daemon and kernel slices, while a future
+library-slice patch needs slice-specific strip math. `vendir.yml` and
+`Development/Patches/UPSTREAMING.md` carry the operational forms of these
+caveats. The decision itself is unchanged.

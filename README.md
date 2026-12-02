@@ -185,7 +185,7 @@ Each tagged release also publishes a downloadable `.doccarchive.zip` on the corr
 Contributions are welcome. Read [AGENTS.md](AGENTS.md) for project architecture and the vendir vendoring flow, [Projects/AGENTS.md](Projects/AGENTS.md) for the Tuist workspace, and the [21-DOT-DEV contributing guidelines](https://github.com/21-DOT-DEV/.github/blob/main/CONTRIBUTING.md) for branching conventions.
 
 > [!IMPORTANT]
-> Files under `Sources/{bitcoind,libbitcoinkernel,secp256k1,leveldb,minisketch,crc32c}/` are extracted from upstream and overwritten on every vendor sync. Local changes for SPM/embedded use live in `patches/` — see [`patches/README.md`](patches/README.md).
+> Files under `Sources/{bitcoind,libbitcoinkernel,secp256k1,leveldb,minisketch,crc32c}/` are extracted from upstream and overwritten on every vendor sync. Local changes for SPM/embedded use live in `Development/Patches/` — see [`Development/Patches/README.md`](Development/Patches/README.md).
 
 ## Security
 

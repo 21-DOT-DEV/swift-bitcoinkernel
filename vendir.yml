@@ -1,12 +1,33 @@
 # Managed by vendir — https://carvel.dev/vendir
 #
 # This file pins Bitcoin Core and copies the files the Swift package builds
-# from into Sources/ and Tests/. Drive it through `Scripts/vendor-sync.sh`,
-# not bare `vendir sync` — the vendored trees are correct only after that
-# script applies the patches in patches/bitcoin/ to the downloaded files:
+# from into Sources/ and Tests/. The sync is two commands: copy the pinned
+# files, then apply the local patches onto the copies.
 #
-#   Scripts/vendor-sync.sh          # sync the pinned ref
-#   Scripts/vendor-sync.sh --locked # reproduce the committed lock
+#   vendir sync &&
+#     cat Development/Patches/bitcoin/*.patch | git apply -
+#
+# Verify that the committed files reproduce from the pin:
+#
+#   vendir sync --locked &&
+#     cat Development/Patches/bitcoin/*.patch | git apply -
+#   git status --porcelain --ignored=matching --untracked-files=all -- \
+#     vendir.lock.yml \
+#     Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1} \
+#     Tests/BitcoinTests/Fixtures \
+#     | grep -v '/\.DS_Store$'
+#
+# The status pipeline prints nothing when the committed files match. Do not
+# gate on the pipeline's exit code: grep exits 1 when filtering leaves no
+# output. Capture the status output, filter it with `|| true`, then test
+# whether it is empty; Development/Specs/006-vendir-migration/plan.md has
+# the exact shell form.
+#
+# If the patch command fails, the copy step has already written pristine
+# upstream files into Sources/. The concatenated patch series is validated
+# before writing, so a patch-context failure writes nothing; fix the patch
+# and rerun the `cat ... | git apply -` command, or rerun both commands,
+# before trusting the tree.
 #
 # How it works:
 #
@@ -21,18 +42,24 @@
 #   network transfer.
 # - vendir empties each destination before copying. `ignorePaths` names the
 #   exact hand-written files it must leave in place (see "Custom build
-#   files" in patches/README.md). Entries are literal file paths, not
-#   patterns: vendir copies a preserved local file over any colliding
-#   upstream file without warning, so every use of that override power is
-#   explicit. Development/Guides/bumping-bitcoin-core.md probes the same
-#   literal paths against upstream during a release bump. A new
-#   hand-written file outside those entries is deleted by the next sync.
-# - Patch-touched files are not preserved. They sync fresh and
-#   vendor-sync.sh re-applies the `.patch` artifacts, so upstream drift
-#   under a patch fails loudly at sync time.
-# - Patterns are relative to each entry's source folder, and braces expand:
-#   `{a,b}/*.{h,cc}`. `ignorePaths` remain literal even where include and
-#   exclude patterns use braces.
+#   files" in Development/Patches/README.md). vendir treats ignorePaths as
+#   glob patterns, but this recipe writes only exact file paths: vendir
+#   copies a preserved local file over any colliding upstream file without
+#   warning, so every use of that override power is explicit.
+#   Development/Guides/bumping-bitcoin-core.md probes the same literal
+#   paths against upstream during a release bump. A new hand-written file
+#   outside those entries is deleted by the next sync.
+# - Patch-touched files are not preserved. They sync fresh and the patch
+#   command re-applies the `.patch` artifacts directly onto Sources/,
+#   so upstream drift under a patch fails loudly at sync time. The download
+#   folder stays unpatched. Because patching happens after slicing, each
+#   patch writes only the destination paths it names; copying a patched
+#   upstream file into a second slice requires a second destination path
+#   or explicit handling (see Development/Patches/UPSTREAMING.md).
+# - Include and exclude patterns are relative to each entry's source
+#   folder, and braces expand: `{a,b}/*.{h,cc}`. `ignorePaths` use glob
+#   matching too; the exact entries above are a deliberate review boundary,
+#   not a vendir limitation.
 # - `legalPaths: []` turns off vendir's automatic license pickup so every
 #   copied file is named by an `includePaths` line. License files ride with
 #   the vendored code and are excluded in Package.swift so SwiftPM does not
@@ -368,10 +395,8 @@ directories:
 
 # === Test fixtures — semantic slices ===
 # The three JSONs come from two different upstream dirs. Two contents
-# entries put them in semantic subfolders. The transitional selective
-# sync replaces those two subfolders but not the shared Fixtures/ root,
-# so fixture-root strays are outside vendir's transitional reproduction
-# guarantee; the test bundle loads the nested paths directly.
+# entries put them in semantic subfolders, and the test bundle loads the
+# nested paths directly.
 - path: Tests/BitcoinTests/Fixtures
   contents:
   - path: rpc

@@ -114,9 +114,9 @@ finds every synced fixture in its new location.
   file list, the lock is regenerated, and the stale `crc32c_config`
   template comment is corrected · `vendir.yml`,
   `vendir.lock.yml`, `.gitignore`; update the instruction documents that
-  treat the download as a Git checkout: `patches/README.md`,
-  `patches/UPSTREAMING.md`, `patches/bitcoin/cmake-ios-library-build.md`, and
-  `patches/bitcoin/tvos-execvp-feasibility.md`; update
+  treat the download as a Git checkout: `Development/Patches/README.md`,
+  `Development/Patches/UPSTREAMING.md`, `Development/Patches/bitcoin/cmake-ios-library-build.md`, and
+  `Development/Patches/bitcoin/tvos-execvp-feasibility.md`; update
   `Development/Guides/bumping-bitcoin-core.md`, which carries the executable
   bump-review probe, so that probe matches the rewritten `ignorePaths` set
 - [x] T017 Prove the rewrite is byte-preserving by replaying the transitional
@@ -130,20 +130,20 @@ requires the download folder to be a Git checkout.
 
 ## Phase 7 — Patch relocation and script retirement (PR 5)
 
-- [ ] T018 Rewrite the five patches to this repository's `Sources/...` paths
-  and delete `Scripts/vendor-sync.sh` · `patches/bitcoin/*.patch`,
-  `Scripts/vendor-sync.sh` (deleted)
-- [ ] T019 Update every operational document that would otherwise still name
-  the script or its ordering: the `vendir.yml` header — explicitly including
-  its stale `vendir-check.yml` T010/T011 reference, which now means T021,
-  and carrying the exact scoped status command beside the sync commands —
-  root `AGENTS.md`, `SECURITY.md`, `patches/README.md`,
-  `patches/UPSTREAMING.md`, and `Development/constitution.md`; update
-  `Development/Guides/bumping-bitcoin-core.md` if any of its steps change ·
-  those files
-- [ ] T020 Validate `vendir sync --locked`, then validate the ordered
-  patch series `cat patches/bitcoin/*.patch | git apply -` followed by the
-  exact scoped status comparison written in the plan, then run the
+- [x] T018 Rewrite the five patches to this repository's `Sources/...` paths,
+  move the maintained patch artifacts from `patches/` to
+  `Development/Patches/`, and delete `Scripts/vendor-sync.sh` ·
+  `Development/Patches/bitcoin/*.patch`, `Scripts/vendor-sync.sh` (deleted)
+- [x] T019 Update every operational document that would otherwise still name
+  the script or its ordering: the `vendir.yml` header, carrying the exact
+  scoped status command beside the sync commands, root `AGENTS.md`,
+  `SECURITY.md`, `Development/README.md`, `Development/Patches/README.md`,
+  `Development/Patches/UPSTREAMING.md`, and `Development/constitution.md`;
+  update `Development/Guides/bumping-bitcoin-core.md` if any of its steps
+  change · those files
+- [x] T020 Validate `vendir sync --locked`, then validate the ordered patch
+  series `cat Development/Patches/bitcoin/*.patch | git apply -` followed by
+  the exact scoped status comparison written in the plan, then run the
   non-embedded package suite in default and `wallet` configurations · sync,
   build
 
@@ -199,8 +199,8 @@ box remains unchecked except work explicitly deferred.
 |---|---|---|---|---|---|
 | 1 | [x] | Design realignment, decision records, and reviewed agent-guidance restructuring | T010, T011 | ~2,400 prose | — |
 | 2 | [x] | Header-copy cleanup | T012, T013 | ~1,850, deletion-dominated | PR 1 |
-| 3 | [ ] | Fixture layout cleanup | T014, T015 | ~300, deletion-dominated | PR 2 |
-| 4 | [ ] | Byte-preserving `vendir.yml` rewrite | T016, T017 | ~330 | PR 3 |
+| 3 | [x] | Fixture layout cleanup | T014, T015 | ~300, deletion-dominated | PR 2 |
+| 4 | [x] | Byte-preserving `vendir.yml` rewrite | T016, T017 | ~330 | PR 3 |
 | 5 | [ ] | Patch relocation and script retirement | T018–T020 | ~250 | PR 4 |
 | 6 | [ ] | CI freshness check | T021–T023 | ~120 | PR 5 |
 | 7 | [ ] | Closeout | T024–T026 | ~100 | PR 6 |

@@ -29,8 +29,8 @@ syncs directories in config order). Every destination — the six source
 targets and the test fixtures — is a `directory:` contents slicing a
 filtered subset of that checkout; `newRootPath` re-roots the vendored
 libraries. The checkout is gitignored scratch that also serves as the
-`git apply --check` validation tree `patches/UPSTREAMING.md` documents —
-pristine only between the fetch and patch stages of each sync (a
+`git apply --check` validation tree `Development/Patches/UPSTREAMING.md`
+documents — pristine only between the fetch and patch stages of each sync (a
 finished run leaves patched bytes; re-running `vendir sync -d
 .vendir-upstream/bitcoin` restores the pristine tree for validation).
 Because the cache entry is itself a `git:` source, `vendir.lock.yml`
@@ -69,10 +69,24 @@ download; work needing the full upstream tree clones the pinned tag
 separately. The durable decision stands: one git-sourced download feeds every
 local copy, and the lock records the resolved commit.
 
+## Correction, 2026-12-01
+
+The T018–T020 implementation completes the tasks referenced above:
+`Scripts/vendor-sync.sh` is deleted, the patch artifacts live under
+`Development/Patches/`, patches apply only to copied files under `Sources/`,
+and `.vendir-upstream/bitcoin` is never patched. The transitional sentence in
+the 2026-11-26 correction — "until they land, the script and the
+checkout-stage validation this record first described remain the operational
+truth" — therefore now describes history, not the operational state. Patch
+validation uses the untouched filtered download as the end state described.
+The durable decision is unchanged.
+
 ## Consequences
 
 A sync costs one fetch plus local copies; the lockfile keeps real commit
-provenance, and `patches/` validation re-establishes a pristine upstream
-tree via the checkout stage of `vendor-sync.sh`. `.vendir-upstream/` is disposable — deleted state, not vendored
-state. When a vendir release ships targeted fetch (#453), the pack
+provenance. Patch validation uses the untouched filtered download through
+the `-p3` commands `Development/Patches/UPSTREAMING.md` documents; work
+needing the full upstream tree clones the pinned tag separately.
+`.vendir-upstream/` is disposable — deleted state, not vendored state.
+When a vendir release ships targeted fetch (#453), the pack
 shrinks further with no config change beyond a version bump.

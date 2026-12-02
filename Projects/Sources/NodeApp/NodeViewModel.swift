@@ -172,7 +172,7 @@ final class NodeViewModel {
     /// Reconfigure-and-restart in place: stop the running daemon, wait for it
     /// to fully exit, then start it again with fresh `arguments`. No app
     /// relaunch — this drives a second in-process `bitcoind_main()` call, which
-    /// the in-process-restart patches under `patches/` exist to make safe.
+    /// the in-process-restart patches under `Development/Patches/` exist to make safe.
     func applyAndRestart(arguments: [String], torSession: UUID? = nil, torSocksPort: UInt16? = nil) async {
         guard nodeState == .running else { return }
         await performStop()

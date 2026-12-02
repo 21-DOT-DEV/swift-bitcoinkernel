@@ -1,7 +1,7 @@
-diff --git a/src/rpc/server.cpp b/src/rpc/server.cpp
+diff --git a/Sources/bitcoind/src/rpc/server.cpp b/Sources/bitcoind/src/rpc/server.cpp
 index cddd62f4aa5..404a7e968b7 100644
---- a/src/rpc/server.cpp
-+++ b/src/rpc/server.cpp
+--- a/Sources/bitcoind/src/rpc/server.cpp
++++ b/Sources/bitcoind/src/rpc/server.cpp
 @@ -25,7 +25,6 @@
  #include <cassert>
  #include <chrono>
@@ -52,10 +52,10 @@ index cddd62f4aa5..404a7e968b7 100644
  }
  
  bool IsRPCRunning()
-diff --git a/src/rpc/server.h b/src/rpc/server.h
+diff --git a/Sources/libbitcoinkernel/src/rpc/server.h b/Sources/libbitcoinkernel/src/rpc/server.h
 index cb68c1def79..bd7dc98cbd4 100644
---- a/src/rpc/server.h
-+++ b/src/rpc/server.h
+--- a/Sources/libbitcoinkernel/src/rpc/server.h
++++ b/Sources/libbitcoinkernel/src/rpc/server.h
 @@ -133,6 +133,7 @@ extern CRPCTable tableRPC;
  void StartRPC();
  void InterruptRPC();

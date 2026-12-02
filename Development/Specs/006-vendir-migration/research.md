@@ -28,7 +28,7 @@ its five small vendored inputs. Alternatives considered:
   etc. as committed subtrees because Core developers patch *inside* them
   and the changes flow upstream (bidirectional). This repository is a
   one-directional consumer: local diffs live as `.patch` artifacts in
-  `patches/`, applied downstream of extraction. A mirror earns nothing a
+  `Development/Patches/`, applied downstream of extraction. A mirror earns nothing a
   gitignored download can't provide.
 
 ## 2. Fetch shape — one `git:` download + `directory:` slices
@@ -193,7 +193,7 @@ requires a match. Apple's swift-crypto runs none. Because the sync here
 is two plain commands, the workflow can run them directly:
 
 - `vendir sync --locked`, then the ordered patch series `cat
-  patches/bitcoin/*.patch | git apply -`, then a scoped and filtered
+  Development/Patches/bitcoin/*.patch | git apply -`, then a scoped and filtered
   `git status --porcelain --ignored=matching` must print nothing.
   Plain `git status --porcelain` hides ignored files by design; the scoped
   ignored-file mode closes that hole without reporting the expected

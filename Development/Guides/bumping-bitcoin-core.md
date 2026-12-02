@@ -149,7 +149,7 @@ makes.
 
 ## 6. Re-evaluate local patches
 
-Read every document under `patches/bitcoin/`. For each patch, decide whether
+Read every document under `Development/Patches/bitcoin/`. For each patch, decide whether
 upstream fixed the problem, whether the patch still applies, and whether the
 reason for carrying it locally remains true. Remove patches obsoleted by
 upstream fixes. Prefer upstreaming fixes over carrying local divergence.
