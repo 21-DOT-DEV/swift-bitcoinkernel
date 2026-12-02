@@ -1,7 +1,7 @@
-diff --git a/src/common/netif.cpp b/src/common/netif.cpp
+diff --git a/Sources/bitcoind/src/common/netif.cpp b/Sources/bitcoind/src/common/netif.cpp
 index 8c0c4fa..3762da8 100644
---- a/src/common/netif.cpp
-+++ b/src/common/netif.cpp
+--- a/Sources/bitcoind/src/common/netif.cpp
++++ b/Sources/bitcoind/src/common/netif.cpp
 @@ -24,7 +24,7 @@
  #endif
  #elif defined(WIN32)

@@ -75,7 +75,7 @@ int ExecVp(const char* file, char* const argv[])
 }
 ```
 
-- **Pros:** minimal diff; runtime semantics on tvOS are "stub that fails loudly if anyone ever calls it" (`errno = ENOSYS`); zero impact on any other platform; survives vendor sync via `patches/bitcoin/` storage.
+- **Pros:** minimal diff; runtime semantics on tvOS are "stub that fails loudly if anyone ever calls it" (`errno = ENOSYS`); zero impact on any other platform; survives vendor sync via `Development/Patches/bitcoin/` storage.
 - **Cons:** patches a vendored file. The pattern is established (see `ios-netif-guard.md`, `main-function-guard.md`).
 - **Upstream story:** small, mechanical, and parallel to the existing iOS guard — plausibly mergeable upstream as a tvOS portability fix.
 

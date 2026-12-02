@@ -58,14 +58,14 @@ swift-bitcoinkernel runs Bitcoin Core in-process via `bitcoind` and links `libbi
 
 - **Mainnet operations move real value.** Test on `regtest` or `signet` before pointing the daemon at mainnet, especially when integrating new code paths or upgrading versions.
 - **Never log sensitive material.** Wallet seed phrases, BIP32 extended private keys, descriptor secrets, RPC cookies, and `bitcoin.conf` `rpcpassword=` lines must stay out of logs, crash reports, and analytics.
-- **Match upstream Bitcoin Core's release cadence for security fixes.** Subscribe to [Bitcoin Core security advisories](https://bitcoincore.org/en/security-advisories/) — when upstream patches a consensus or wallet vulnerability, this package needs a corresponding vendor re-sync (`Scripts/vendor-sync.sh` after bumping the `vendir.yml` pin). Pin with `exact:` so you control when those rebases land in your build.
+- **Match upstream Bitcoin Core's release cadence for security fixes.** Subscribe to [Bitcoin Core security advisories](https://bitcoincore.org/en/security-advisories/) — when upstream patches a consensus or wallet vulnerability, this package needs a corresponding vendor re-sync (`vendir sync && cat Development/Patches/bitcoin/*.patch | git apply -` after bumping the `vendir.yml` pin). Pin with `exact:` so you control when those rebases land in your build.
 - **The `wallet` trait introduces additional attack surface.** Bitcoin Core's wallet (BDB/SQLite, descriptors, PSBT signing) is opt-in for a reason. Only enable it when your application actually custodies keys.
 
 ## Patch policy
 
 For a consensus-validation package, the first question is whether local patches could change consensus behavior. They cannot. Modifications to the vendored Bitcoin Core sources are limited to build glue, platform guards, and process-lifecycle resets for in-process embedding. They never touch consensus, script, validation, or serialization code.
 
-Every patch is documented in [`patches/`](patches/) with an upstreaming plan. The complete set of patched upstream files:
+Every patch is documented in [`Development/Patches/`](Development/Patches/) with an upstreaming plan. The complete set of patched upstream files:
 
 | File | Purpose |
 |------|---------|
@@ -75,4 +75,4 @@ Every patch is documented in [`patches/`](patches/) with an upstreaming plan. Th
 | `src/compat/compat.h` | Guard `MAIN_FUNCTION` so the host app can own `main()` |
 | `src/logging.cpp` | Prevent a teardown assertion when logging stops |
 
-No patch modifies `src/consensus/`, `src/script/`, validation, or serialization. Vendor syncs overwrite the vendored sources wholesale, so drift outside `patches/` is structurally impossible. See [`patches/README.md`](patches/README.md) for the diffs and the upstreaming campaign.
+No patch modifies `src/consensus/`, `src/script/`, validation, or serialization. Vendor syncs overwrite the vendored sources wholesale, so drift outside `Development/Patches/` is structurally impossible. See [`Development/Patches/README.md`](Development/Patches/README.md) for the diffs and the upstreaming campaign.

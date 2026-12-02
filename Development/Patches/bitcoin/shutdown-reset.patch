@@ -1,7 +1,7 @@
-diff --git a/src/init.cpp b/src/init.cpp
+diff --git a/Sources/bitcoind/src/init.cpp b/Sources/bitcoind/src/init.cpp
 index fb4b8fa9e27..6b361a41550 100644
---- a/src/init.cpp
-+++ b/src/init.cpp
+--- a/Sources/bitcoind/src/init.cpp
++++ b/Sources/bitcoind/src/init.cpp
 @@ -413,6 +413,14 @@ void Shutdown(NodeContext& node)
  
      RemovePidFile(*node.args);

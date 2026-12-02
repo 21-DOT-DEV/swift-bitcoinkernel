@@ -3,7 +3,7 @@ feature: 006
 title: Migrate Bitcoin Core vendoring from subtree extraction to vendir
 phase: 10 · Vendir Migration
 status: In Progress
-updated: 2026-11-26
+updated: 2026-12-01
 adrs: [0010, 0011, 0012]
 ---
 
@@ -21,8 +21,8 @@ of them Python scripts nothing extracts).
 The whole sync is two commands with no wrapper script:
 
 ```sh
-vendir sync
-cat patches/bitcoin/*.patch | git apply -
+vendir sync &&
+  cat Development/Patches/bitcoin/*.patch | git apply -
 ```
 
 `vendir sync --locked`, followed by the same ordered patch step and a scoped
@@ -60,8 +60,8 @@ and acceptance is byte parity (§1).
 - A CI job keeps the vendored trees honest: it verifies the upstream URL
   and release-tag-to-lock identity, then the locked sync plus the patches
   must leave a scoped status check empty.
-- The five `patches/bitcoin/*.patch` files apply cleanly on every sync.
-  Upstream drift under a patch stops `git apply` with an error. It never
+- The five `Development/Patches/bitcoin/*.patch` files apply cleanly on
+  every sync. Upstream drift under a patch stops `git apply` with an error. It never
   leaves stale bytes silently in place.
 - No file in a vendored folder is a hand-kept copy of an upstream file.
 
@@ -69,13 +69,15 @@ and acceptance is byte parity (§1).
 
 **In scope:** `vendir.yml`, `vendir.lock.yml`,
 `.github/workflows/vendir-check.yml`; the deletions listed above; the
-five `.patch` files (paths only); two forwarding headers; the test-data
-layout and its three lookups in `Tests/BitcoinTests/Models/`;
+five `.patch` files (target paths only) and the move of the maintained
+patch artifacts from `patches/` to `Development/Patches/`; two forwarding
+headers; the test-data layout and its three lookups in
+`Tests/BitcoinTests/Models/`;
 `Package.swift` (drop the plugin dependency; license-file `exclude:`s);
 `.gitignore`, `.gitattributes`; `AGENTS.md`, `SECURITY.md`,
-`patches/README.md`, `patches/UPSTREAMING.md`,
-`patches/bitcoin/cmake-ios-library-build.md`,
-`patches/bitcoin/tvos-execvp-feasibility.md`,
+`Development/Patches/README.md`, `Development/Patches/UPSTREAMING.md`,
+`Development/Patches/bitcoin/cmake-ios-library-build.md`,
+`Development/Patches/bitcoin/tvos-execvp-feasibility.md`,
 `Development/constitution.md`, `Development/README.md`,
 `Development/Guides/{ci,demo-apps,bumping-bitcoin-core}.md`,
 `Projects/README.md`, `Projects/AGENTS.md`, `.github/AGENTS.md`,
@@ -143,8 +145,8 @@ order written. The first entry is the only network fetch: tag `v31.0`,
 `depth: 1`, `skipInitSubmodules`, filtered by `includePaths` to C/C++
 sources, license texts, three JSON test files, and three build-setting
 templates. Every later entry is a `directory:` copy out of that folder.
-`cat patches/bitcoin/*.patch | git apply -` writes the ordered patch
-series directly onto `Sources/`. Concatenation is required: separate
+`cat Development/Patches/bitcoin/*.patch | git apply -` writes the ordered
+patch series directly onto `Sources/`. Concatenation is required: separate
 patch-file arguments can leave earlier patches written after a later
 failure and their `--check` form can reject a legitimate dependent series,
 while one input series is validated in memory and fails before any write.
@@ -225,8 +227,8 @@ destination, so the files land in `Fixtures/rpc/` and
 subfolder. `Package.swift`'s `.copy("Fixtures")` keeps the structure.
 
 **CI job.** `vendir-check.yml` runs on PRs and pushes to `main` that
-touch `vendir*.yml`, `patches/bitcoin/*.patch`, a vendored destination,
-`.gitignore`, `.gitattributes`, either local action it uses, or the
+touch `vendir*.yml`, `Development/Patches/bitcoin/*.patch`, a vendored
+destination, `.gitignore`, `.gitattributes`, either local action it uses, or the
 workflow, plus `workflow_dispatch`. `permissions: {}`
 at the workflow level and `contents: read` on the job; `actions/checkout`
 with `persist-credentials: false`, then `github-git-auth`. Before the
@@ -333,8 +335,9 @@ task:
    instruction documents that depended on a Git checkout, and prove the
    copied tree does not change.
 5. **Patch relocation and script retirement** — rewrite the patches to
-   `Sources/...` paths, delete `Scripts/vendor-sync.sh`, and update the
-   operational documents that would otherwise still name it.
+   `Sources/...` paths, move them under `Development/Patches/`, delete
+   `Scripts/vendor-sync.sh`, and update the operational documents that
+   would otherwise still name it.
 6. **CI freshness check** — add `vendir-check.yml` and its workflow
    inventory entry.
 7. **Closeout** — finish explanatory documentation, validation reporting,
@@ -353,18 +356,18 @@ Already true on `main` from the first three migration phases:
 
 End-state checks still to earn in the ordered PRs:
 
-- [ ] `vendir sync` plus the ordered patch step reproduces the six
+- [x] `vendir sync` plus the ordered patch step reproduces the six
       source trees and the test data byte for byte (the scoped status check
       shows nothing under those paths)
 - [ ] `vendir sync --locked` plus the ordered patch step reproduces that
       tree in CI after the upstream identity check, and `vendir-check.yml`
       passes on a GitHub runner
-- [ ] Every `patches/bitcoin/*.patch` passes `git apply --check -p3
+- [x] Every `Development/Patches/bitcoin/*.patch` passes `git apply --check -p3
       --directory=.vendir-upstream/bitcoin` against the untouched download
       and `git apply -R --check` against `Sources/`
-- [ ] `Scripts/vendor-sync.sh` is gone, and a bare `vendir sync` is the
+- [x] `Scripts/vendor-sync.sh` is gone, and a bare `vendir sync` is the
       whole copy step
-- [ ] `swift build --build-tests` and the non-embedded package tests pass in
+- [x] `swift build --build-tests` and the non-embedded package tests pass in
       default and `wallet` configurations after the build-affecting slices
 - [ ] The existing PR matrix passes with the forwarding headers and fixture
       layout: macOS tests including the isolated embedded-node suite, iOS,

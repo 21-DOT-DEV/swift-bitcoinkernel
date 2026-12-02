@@ -118,7 +118,7 @@ func wipeMatrixSafeCombinations() async throws {
 /// **Hypothesis (REJECTED 2026-05-03)**: libbitcoinkernel might have
 /// process-global state that breaks on repeated `Context` /
 /// `ChainstateManager` create-destroy cycles (analogous to bitcoind's
-/// `g_shutdown` / `gArgs` issue documented in `patches/bitcoin/shutdown-reset.md`).
+/// `g_shutdown` / `gArgs` issue documented in `Development/Patches/bitcoin/shutdown-reset.md`).
 ///
 /// Result: 5 sequential cycles work fine — kept here as a regression
 /// guard in case future libbitcoinkernel changes regress this property.

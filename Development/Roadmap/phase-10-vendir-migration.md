@@ -14,8 +14,8 @@
 **Purpose & User Value**: Declarative, reproducible pin of the Bitcoin Core upstream (the former `subtree.yaml` remote and release), extracting into `Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1}/` — upstream updates become reviewable, verifiable pull requests.
 
 **Success Metrics**:
-- `vendir sync` reproduces the current vendored tree at the pinned Bitcoin Core release (v31.x)
-- Local patch carve-outs (`patches/bitcoin/`) and non-patch custom files (modulemaps, `bitcoin-build-config.h`) survive extraction exactly as today
+- `vendir sync` plus the ordered patch step reproduces the current vendored tree at the pinned Bitcoin Core release (v31.x)
+- Local patch carve-outs (`Development/Patches/bitcoin/`) and non-patch custom files (modulemaps, `bitcoin-build-config.h`) survive extraction exactly as today
 
 **Dependencies**: None (infrastructure)
 
@@ -33,11 +33,11 @@
 
 ## Sequencing
 
-1. Write `vendir.yml` + `Scripts/vendor-sync.sh` (vendir + patch re-apply + fixups); verify identical extraction at the pinned release
-2. Remove `Vendor/` mirror, `subtree.yaml`, and the plugin dependency
-3. Add the `vendir-check` CI gate; switch docs to vendir
+1. Write `vendir.yml` and verify the two-command sync — `vendir sync` plus the concatenated patch step — at the pinned release
+2. Remove `Vendor/` mirror, `subtree.yaml`, the plugin dependency, and the transitional sync script
+3. Add the `vendir-check` CI gate; finish switching docs to vendir
 
-Tracked as spec `Development/Specs/006-vendir-migration/`; durable decisions in ADRs 0010–0011.
+Tracked as spec `Development/Specs/006-vendir-migration/`; durable decisions in ADRs 0010–0012.
 
 ---
 

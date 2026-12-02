@@ -1,6 +1,11 @@
 <!--
 Sync Impact Report (latest):
-- Version: 2.2.0 → 2.3.0 (MINOR — upstream sync retargeted from the swift-plugin-subtree extraction stack to vendir; the committed Vendor/bitcoin mirror is replaced by the gitignored .vendir-upstream/bitcoin checkout)
+- Version: 2.3.0 → 2.4.0 (MINOR — the upstream sync drops its wrapper script; maintained patches move under Development/Patches and apply to the copied sources)
+- Change Type: Amendment (Vendored Upstream Sync mechanics and patch location)
+- Scope: Scripts/vendor-sync.sh is removed. The sync is `vendir sync && cat Development/Patches/bitcoin/*.patch | git apply -`: vendir copies the pinned filtered upstream files into Sources/ and Tests/, then the patches apply directly to the copied sources, so `.patch` files carry this repository's paths and `.vendir-upstream/bitcoin` stays unpatched. A new requirement makes the committed vendored files reproducible from `vendir.yml`, `vendir.lock.yml`, and `Development/Patches/` through the locked sync and scoped status check documented in `vendir.yml`.
+- Tooling: vendir 0.47.0 and git only.
+
+Prior amendment (2.2.0 → 2.3.0, MINOR — upstream sync retargeted from the swift-plugin-subtree extraction stack to vendir; the committed Vendor/bitcoin mirror is replaced by the gitignored .vendir-upstream/bitcoin checkout)
 - Change Type: Amendment (Vendored Upstream Sync guidance retargeted; obligations unchanged in substance)
 - Scope: Bitcoin Core is now fetched into .vendir-upstream/bitcoin/ (gitignored scratch) and sliced by vendir.yml into Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1}/ and selected test fixtures, driven by Scripts/vendor-sync.sh. The same duties carry over under new names — a pinned upstream tag (v31.0 in vendir.yml; the resolved commit recorded in vendir.lock.yml, correcting a stale v31.0rc4 reference), extracted trees read-only to local edits, modifications via patches or slice configuration, and the Tier 1 CI matrix after every re-sync. Vendor/bitcoin mirror naming is removed throughout; the checkout now holds the applied patches in its working tree at rest.
 - Tooling: vendir (vendir.yml + vendir.lock.yml) driven by Scripts/vendor-sync.sh replaces the swift-plugin-subtree package plugin, which is removed from Package.swift; subtree.yaml and the Vendor/ mirror are deleted.
@@ -79,14 +84,14 @@ This constitution governs the **swift-bitcoinkernel** package, a Swift 6 wrapper
 **Practices**:
 - **MUST** limit scope to wrapping Bitcoin Core: embedded daemon, `libbitcoinkernel` validation, typed RPC client, RPC response models, and associated primitives.
 - **MUST** use Bitcoin Core as the sole source of consensus and node logic.
-- **MUST** track Bitcoin Core via a specific pinned tag/commit in `vendir.yml` synchronized by `Scripts/vendor-sync.sh`.
+- **MUST** track Bitcoin Core via a specific pinned tag/commit in `vendir.yml`, synchronized by `vendir sync` followed by `cat Development/Patches/bitcoin/*.patch | git apply -`.
 - **MUST** limit runtime dependencies to the following allowlist:
   - `swift-boost` — header-only Boost modules required by Bitcoin Core
   - `swift-event` — `libevent`, required by Bitcoin Core
   - System `sqlite3` — required by Bitcoin Core wallet backend
 - **MUST NOT** add runtime dependencies outside the allowlist without a constitutional amendment (MAJOR version bump) that records the justification.
 - **MUST NOT** reimplement Bitcoin consensus rules, validation logic, or P2P protocol behavior in Swift.
-- **MUST NOT** hand-edit extracted `Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1}/` files; changes are overwritten on next sync. Local modifications required for SPM or embedded use MUST be maintained as patches under `patches/bitcoin/` and reapplied explicitly (see Implementation Guidance).
+- **MUST NOT** hand-edit extracted `Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1}/` files; changes are overwritten on next sync. Local modifications required for SPM or embedded use MUST be maintained as patches under `Development/Patches/bitcoin/` and reapplied explicitly (see Implementation Guidance).
 - **SHOULD** prefer upgrading the pinned Bitcoin Core tag over carrying local divergence.
 - **SHOULD** document Bitcoin Core version compatibility in README.
 - **MAY** evaluate additional runtime dependencies (e.g., `BerkeleyDB` for legacy wallet support) via constitutional amendment when scope genuinely requires.
@@ -286,13 +291,14 @@ This repository defers to the org-level `SECURITY.md` for vulnerability reportin
 
 ### Vendored Upstream Sync
 
-**Purpose**: Bitcoin Core is fetched into `.vendir-upstream/bitcoin/` (gitignored scratch) and sliced into `Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1}/` and selected test fixtures via vendir, configured in `vendir.yml` and driven by `Scripts/vendor-sync.sh`.
+**Purpose**: Bitcoin Core is fetched into `.vendir-upstream/bitcoin/` (gitignored scratch, filtered to source files) and sliced into `Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1}/` and selected test fixtures via vendir, configured in `vendir.yml`. The whole sync is `vendir sync && cat Development/Patches/bitcoin/*.patch | git apply -`; no wrapper script exists.
 
 **Requirements**:
 - **MUST** pin a specific upstream tag in `vendir.yml` (current: `v31.0`), with the resolved commit recorded in `vendir.lock.yml`.
 - **MUST** treat extracted `Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1}/` files as read-only with respect to local edits; any required modification MUST be applied as a patch (see Local Patches Discipline) or via the `vendir.yml` slice configuration.
 - **MUST** record the upstream revision / tag being synced in the commit that performs the sync (`vendir.lock.yml` carries the resolved SHA).
 - **MUST** run the full Tier 1 CI matrix after every vendor re-sync or upstream bump.
+- **MUST** keep the committed vendored files reproducible from `vendir.yml`, `vendir.lock.yml`, and `Development/Patches/`: the locked sync, ordered patch application, and scoped status command documented in `vendir.yml` print no difference.
 - **SHOULD** prefer upstreaming fixes to Bitcoin Core over carrying local divergence.
 - **SHOULD** capture the rationale for each slice pattern or exclusion in comments inside `vendir.yml`.
 - **SHOULD** bump Bitcoin Core promptly for security advisories.
@@ -301,26 +307,23 @@ This repository defers to the org-level `SECURITY.md` for vulnerability reportin
 
 ### Local Patches Discipline
 
-**Purpose**: Certain SPM-build and embedded-use concerns cannot be resolved by extraction configuration alone. The `patches/` directory tracks these as first-class, reviewable artifacts — following the [Bitcoin Core `depends/patches/` convention](https://github.com/bitcoin/bitcoin/tree/master/depends/patches).
+**Purpose**: Certain SPM-build and embedded-use concerns cannot be resolved by extraction configuration alone. The `Development/Patches/` directory tracks these as first-class, reviewable artifacts — following the [Bitcoin Core `depends/patches/` convention](https://github.com/bitcoin/bitcoin/tree/master/depends/patches).
 
-**Current patches** (see `patches/README.md`):
+**Current patches** (see `Development/Patches/README.md`):
 
 | # | Patch | Upstream file | Purpose |
 |---|-------|---------------|---------|
-| 1 | `patches/bitcoin/ios-netif-guard.md` | `src/common/netif.cpp` | Narrow `__APPLE__` to macOS (`TARGET_OS_OSX`); iOS returns `nullopt` |
-| 2 | `patches/bitcoin/rpc-server-reset.md` | `src/rpc/server.{cpp,h}` | Remove one-shot `std::once_flag`; enable RPC restart |
-| 3 | `patches/bitcoin/shutdown-reset.md` | `src/init.cpp` | Reset four globals to enable in-process `bitcoind_main()` restart |
-| 4 | `patches/bitcoin/main-function-guard.md` | `src/compat/compat.h` | `MAIN_FUNCTION` guard enabling rename of `main()` to `bitcoind_main()` |
-| 5 | `patches/bitcoin/logging-teardown-assertion.md` | `src/logging.cpp` | Turn off `m_print_to_file` in `DisconnectTestLogger()`; stop a late log line asserting on the nulled handle |
+| 1 | `Development/Patches/bitcoin/ios-netif-guard.md` | `src/common/netif.cpp` | Gate route/sysctl code with `__has_include(<net/route.h>)`; unsupported SDKs use the fallback |
+| 2 | `Development/Patches/bitcoin/rpc-server-reset.md` | `src/rpc/server.{cpp,h}` | Remove one-shot `std::once_flag`; enable RPC restart |
+| 3 | `Development/Patches/bitcoin/shutdown-reset.md` | `src/init.cpp` | Reset four globals to enable in-process `bitcoind_main()` restart |
+| 4 | `Development/Patches/bitcoin/main-function-guard.md` | `src/compat/compat.h` | `MAIN_FUNCTION` guard enabling rename of `main()` to `bitcoind_main()` |
+| 5 | `Development/Patches/bitcoin/logging-teardown-assertion.md` | `src/logging.cpp` | Turn off `m_print_to_file` in `DisconnectTestLogger()`; stop a late log line asserting on the nulled handle |
 
-**Non-patch custom files** (SPM build-config replacements, not upstream modifications):
-
-- `Sources/bitcoind/include/bitcoin-build-config.h`
-- `Sources/libbitcoinkernel/src/bitcoin-build-config.h`
+**Non-patch custom files** (hand-written files inside the vendored folders, not upstream modifications): build-config replacements such as `Sources/bitcoind/include/bitcoin-build-config.h` and `Sources/libbitcoinkernel/src/bitcoin-build-config.h`, module-map stubs, forwarding headers, and the Swift bridge sources. `Development/Patches/README.md` § "Custom build files" holds the full list; `vendir.yml` keeps each one across a sync through `ignorePaths`.
 
 **Requirements**:
-- **MUST** document every local patch under `patches/<upstream>/<name>.md` with problem statement, fix description, and upstream status (filed issue, PR link, or rationale for carrying locally).
-- **MUST** reapply patches after every vendor sync; the sync MUST NOT silently drop them.
+- **MUST** document every local patch under `Development/Patches/<upstream>/<name>.md` with problem statement, fix description, and upstream status (filed issue, PR link, or rationale for carrying locally).
+- **MUST** reapply patches after every vendor sync; the sync MUST NOT silently drop them. Patches apply to the copied files under `Sources/` and carry this repository's paths, so a patch that no longer fits stops `git apply` with an error.
 - **MUST** justify each patch against an SPM-build, iOS-embedding, or restart-semantics need; patches MUST NOT be used to add features that belong upstream.
 - **SHOULD** upstream patches to Bitcoin Core where applicable and record the PR link in the patch document.
 - **SHOULD** re-evaluate every patch on each Bitcoin Core bump; remove patches obsoleted by upstream fixes.
@@ -382,7 +385,7 @@ swift package --disable-sandbox tuist test KernelApp -p Projects/ --platform ios
 | Integration | Tuist (in `Projects/`) |
 | Linting | SwiftLint, SwiftFormat (planned) |
 | CI | GitHub Actions (Apple + Linux) |
-| Upstream management | `vendir` via `Scripts/vendor-sync.sh` |
+| Upstream management | `vendir sync` + `cat Development/Patches/bitcoin/*.patch \| git apply -` |
 | Upstream Bitcoin Core | v31.0 (pinned in `vendir.yml`) |
 
 ### Products
@@ -444,7 +447,7 @@ Changes that affect consensus behavior, node lifecycle, resource safety at the C
 - Changes to the C++ / Swift boundary or resource-ownership semantics
 - Changes to node lifecycle, shutdown, or restart logic
 - Changes to RPC authentication, credential handling, or error descriptions
-- Changes to or additions of patches under `patches/`
+- Changes to or additions of patches under `Development/Patches/`
 
 ### Amendment Process
 
@@ -463,7 +466,7 @@ Changes that affect consensus behavior, node lifecycle, resource safety at the C
 |---------|--------|
 | Adding a runtime dependency outside the allowlist | Full constitutional amendment (MAJOR) required |
 | Bitcoin Core upstream bump | Vendored-upstream review + security check |
-| Adding, modifying, or removing a patch under `patches/` | Constitutional review + security-relevant change protocol |
+| Adding, modifying, or removing a patch under `Development/Patches/` | Constitutional review + security-relevant change protocol |
 | New platform support (Tier 2 → Tier 1 promotion) | MINOR amendment + CI coverage gate |
 | Breaking API changes (post-1.0) | Stability-signalling review required |
 | Changes to the C++ boundary or node lifecycle | Security review + resource-safety audit |
@@ -495,11 +498,12 @@ Changes that affect consensus behavior, node lifecycle, resource safety at the C
 
 ## Version History
 
-**Version**: 2.3.0
+**Version**: 2.4.0
 **Ratified**: 2026-05-03
-**Last Amended**: 2026-11-23
+**Last Amended**: 2026-12-01
 
 **Changelog**:
+- **2.4.0** (2026-12-01): **MINOR** — the upstream sync drops its wrapper script. `Scripts/vendor-sync.sh` is removed and the sync is `vendir sync` followed by `cat Development/Patches/bitcoin/*.patch | git apply -`: patches apply to the copied files under `Sources/` rather than to the downloaded file tree, so the `.patch` files carry this repository's paths and `.vendir-upstream/bitcoin` stays unpatched. The maintained patch artifacts move from top-level `patches/` to `Development/Patches/`. One requirement is new: the committed vendored files MUST reproduce from the pin through the locked sync and scoped status check documented in `vendir.yml`.
 - **2.3.0** (2026-11-23): **MINOR** — upstream-sync mechanism retargeted from the `swift-plugin-subtree` extraction stack to vendir (`vendir.yml` slices + `Scripts/vendor-sync.sh` recipe, spec `006-vendir-migration`). Obligations unchanged in substance: the pinned upstream version (recorded as `v31.0`, correcting a stale `v31.0rc4`), extracted trees stay read-only to local edits, patches reapply on every sync, and the Tier 1 CI matrix still gates every re-sync. `Vendor/bitcoin` mirror naming removed throughout — the upstream checkout is now the gitignored `.vendir-upstream/bitcoin`.
 - **2.2.0** (2026-08-31): **MINOR** — planning artifacts consolidated under `Development/` (`constitution.md`, `Specs/`, `Roadmap/`, `ADRs/`), and the spec-kit scaffolding (`.specify/`, `.devin/`) removed. Principle V now names `plan.md` under `Development/Specs/` instead of a `spec.md` that never existed, and gains three practices: correct a plan in place rather than appending to it; graduate durable decisions to ADRs; never append a status or review log to a plan. Two superseded roadmap phase files became ADRs 0001 and 0002, resolving duplicate phase numbering. Frontmatter now carries each feature's status, and the `Specs/` and `ADRs/` index tables are generated from it, so the index and the plans cannot disagree.
 - **2.1.0** (2026-05-31): **MINOR** — expanded Tuist Projects Folder guidance (Implementation Guidance). Added a normative CI mandate to build and test both demo apps (`NodeApp`, `KernelApp`) on macOS and iOS via `.github/workflows/tuist-apps.yml`, plus a dependency-graph-resolution requirement. Corrected stale example commands (previously built the `Bitcoin`/`BitcoinKernel` products and tested `Bitcoin-Workspace`; now per-app schemes) and the Purpose line (dropped an inapplicable "XCFramework workflows" reference inherited from the sibling canon — `Projects/` hosts demo apps). Companion repo change: `Projects/Project.swift` `swift-tor` pin bumped `0.1.0 → 0.1.1` to align `swift-event` at `0.2.1` with the root package, unbreaking `tuist generate`.
@@ -529,4 +533,4 @@ This constitution organizes swift-bitcoinkernel-specific concerns on top of the 
 - **swift-event v1.0.1** → two-layer API design (`BitcoinKernel` + `Bitcoin`), Swift 6 strict-concurrency reference, Swift API Design Guidelines citation, SemVer 2.0.0 citation
 - **swift-openssl v1.0.1** → org-level CONTRIBUTING.md / SECURITY.md deferrals, CI workflow enumeration pattern, Sync Impact Report format
 
-**Version**: 2.3.0 | **Ratified**: 2026-05-03 | **Last Amended**: 2026-11-23
+**Version**: 2.4.0 | **Ratified**: 2026-05-03 | **Last Amended**: 2026-12-01

@@ -1,7 +1,7 @@
-diff --git a/src/logging.cpp b/src/logging.cpp
+diff --git a/Sources/libbitcoinkernel/src/logging.cpp b/Sources/libbitcoinkernel/src/logging.cpp
 index df6946d6611..eecb58f543f 100644
---- a/src/logging.cpp
-+++ b/src/logging.cpp
+--- a/Sources/libbitcoinkernel/src/logging.cpp
++++ b/Sources/libbitcoinkernel/src/logging.cpp
 @@ -101,6 +101,7 @@ void BCLog::Logger::DisconnectTestLogger()
      m_buffering = true;
      if (m_fileout != nullptr) fclose(m_fileout);

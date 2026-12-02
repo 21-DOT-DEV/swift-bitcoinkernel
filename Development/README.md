@@ -1,7 +1,8 @@
 # Development
 
-Project process and planning artifacts. This is not user documentation: the
-library's API reference lives in the DocC catalogs under `Sources/*/`.
+Project process, planning, and source-maintenance artifacts. This is not user
+documentation: the library's API reference lives in the DocC catalogs under
+`Sources/*/`.
 
 | Folder | Holds | Authoritative for |
 |---|---|---|
@@ -10,6 +11,7 @@ library's API reference lives in the DocC catalogs under `Sources/*/`.
 | [`Specs/`](Specs/README.md) | One folder per feature — `plan.md` required, `spec.md`/`tasks.md`/`research.md` siblings added by role | How a single feature gets built |
 | [`ADRs/`](ADRs/README.md) | Architecture decision records | Why a durable choice was made, and what it replaced |
 | [`Guides/`](Guides/) | Operational guides | How one area of the repository is operated today and why its rules exist |
+| [`Patches/`](Patches/) | Maintained upstream patches and their write-ups | Which local source changes must be reapplied after every vendor sync |
 
 ## What goes where
 
