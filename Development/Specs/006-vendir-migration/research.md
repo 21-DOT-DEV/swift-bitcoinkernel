@@ -205,12 +205,23 @@ is two plain commands, the workflow can run them directly:
   probe showed that a re-pointed tag made the depth-1 locked sync fail at
   checkout with `fatal: unable to read tree`, while changing the recipe's
   `ref:` without regenerating the lock exited zero. The workflow therefore
-  requires the recipe `ref:` to appear in the lock's `tags:` list, compares
-  `git ls-remote <url> refs/tags/<ref>^{}` with the lock before syncing,
-  and pins the one expected upstream URL in the workflow itself.
-  The March 2025 `tj-actions/changed-files` compromise is the broader
-  warning about mutable tags, although this repository does not execute
-  newly tagged upstream code automatically.
+  compares `git ls-remote --exit-code <url> refs/tags/<ref>^{}` with the
+  lock before syncing and pins the one expected upstream URL in the
+  workflow itself. `--exit-code` makes a contacted-but-missing peeled ref
+  exit 2 instead of producing successful empty output. The same probe also
+  requires the recipe's ordered destination list to equal the expected
+  upstream scratch directory, six output trees, and fixture tree; without
+  that check, deleting or renaming a destination could leave an old
+  committed tree outside vendir's sync scope and falsely pass the status
+  comparison.
+  The lock's `tags:` list is not authoritative: vendir derives it with
+  `git describe`, which chooses one tag when several point at the same
+  commit (carvel-dev/vendir#470, with tag-selection control merged but not
+  in a released vendir), and the list is editable repository content rather
+  than a security boundary. The live peeled-tag comparison is the
+  invariant. The March 2025 `tj-actions/changed-files` compromise is the
+  broader warning about mutable tags, although this repository does not
+  execute newly tagged upstream code automatically.
 - **Config typos.** vendir ignores unknown keys silently. A misspelled
   filter usually changes which files are copied, but if the same mistaken
   recipe generated the committed output, locked reproduction passes.

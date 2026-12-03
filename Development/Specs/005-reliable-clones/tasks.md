@@ -212,8 +212,8 @@ git requests carry the Authorization header" line after checkout.
   entries through symlinks; for a missing one the deepest existing
   ancestor goes through symlinks and only its tail is lexical (macOS
   `realpath` has no `-m`, so this walk is hand-written) —
-  `rm -rf`'d when present, `::warning::` when absent; default
-  `.build`) —
+  `rm -rf`'d when present, quiet when absent because the directory is
+  already clean; default `.build`) —
   real exit code on non-signature failures; the action exposes
   `attempts`, `exit_code`, and `verdict` outputs — the machine-readable channel the
   selftest asserts on (`uses:`-wrapped stdout isn't capturable,
@@ -246,9 +246,10 @@ git requests carry the Authorization header" line after checkout.
   abort every attempt; the counter and the per-attempt log live in
   `$RUNNER_TEMP` — inside `cleanup-dirs`, FR-006's wipe would reset them
   and the case could never pass) — plus `cleanup-dirs` guard cases:
-  entries `/`, `../..`, `a/../..`, bare `~`, `*`, and a symlinked parent
-  pointing outside the trees warn and skip with
-  nothing deleted, while a trailing `/` normalizes in place and a
+  entries `/`, `../..`, `a/../..`, and a symlinked parent pointing
+  outside the trees warn and skip with nothing deleted; bare `~` and `*`
+  stay literal, name nothing, and remain quiet; a trailing `/` normalizes
+  in place and a
   newline-joined two-entry input processes both lines (`<<<` terminates
   the tail itself, so the `|| [ -n ]` read guard stays load-bearing for
   any future non-here-string reader rather than for this input) —
@@ -304,8 +305,7 @@ selftest's retry cases exercise it; fetch paths unchanged.
   must exist and be non-empty, `::warning::` otherwise — `repositories/`
   collects skeletons even on a failed resolve, so top-level non-empty
   can't distinguish a fetch from a corpse — a pin regression
-  announces itself on green runs too, not only on retries where the
-  cleanup warning fires. The check also verifies the `TUIST_*` channel
+  announces itself on green runs too. The check also verifies the `TUIST_*` channel
   end-to-end — the variable travels runner env → the `swift package`
   host → the plugin process (which spawns `tuist` via `Process()` with
   only `executableURL` + `arguments` — no `environment` set; verified in
@@ -390,7 +390,7 @@ invoke the action; logs show the attempt group format.
   | Ordering rule | a checkout deliberately placed after the auth step | FR-002's premise | its own fetch fails with the predicted 400 |
   | `lowSpeed` conversion | absurd `lowSpeedLimit` + tiny `lowSpeedTime` set via step-scoped `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_*`/`GIT_CONFIG_VALUE_*` env | FR-005's signature set | the manufactured abort is retried — env-scoped config reaches every git subprocess and dies with the step (repo-local config never reaches the `.build` clones; `--global` would leak into later steps) |
   | Step bound | a `timeout-minutes: 1` step that `uses:` the retry action — the production shape | FR-004 | the step is killed at the bound |
-  | Pin + wipe targets | a generate run records where `Project.swift`'s remote fetch lands; a before/after listing of the runner's default DerivedData | FR-006's premise | clones under `.derivedData/SourcePackages`; default DerivedData shows no new `SourcePackages` (the image may carry content); every listed `cleanup-dirs` entry exists post-expansion — an absent one warns — and the every-run invariant is exercised both ways by toggling `TUIST_CLONED_SOURCE_PACKAGES_DIR` |
+  | Pin + wipe targets | a generate run records where `Project.swift`'s remote fetch lands; a before/after listing of the runner's default DerivedData | FR-006's premise | clones under `.derivedData/SourcePackages`; default DerivedData shows no new `SourcePackages` (the image may carry content); existing `cleanup-dirs` entries are wiped, absent entries stay quiet because they are already clean, and the every-run invariant is exercised both ways by toggling `TUIST_CLONED_SOURCE_PACKAGES_DIR` |
   | Internal-resolve coverage | a temporarily unresolvable remote URL in the throwaway `Project.swift` — a DNS failure is already in FR-005's table | the premise behind T007's pin | the wrapped generate exits non-zero with the fetch text in the step log over more than one attempt — the retry truly covers the internal resolve, not just the step's name |
   | No post-resolve fetches | downstream build/test steps in every job that gained a dedicated resolve step, plus the app jobs' `build-for-testing` | FR-004's premise | logs show no `Fetching`/`Cloning`/`Checking out` lines — each job's fetch happened inside retried fetch-only work or not at all |
 

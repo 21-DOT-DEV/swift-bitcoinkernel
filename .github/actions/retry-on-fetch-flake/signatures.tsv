@@ -26,17 +26,36 @@
 # `Could not resolve host` retries a mistyped manifest host twice more
 # before failing with the real code — the accepted cost of matching DNS
 # failures at all.
+# Git has two transport surfaces: ref discovery (including `git ls-remote`)
+# prints `fatal: unable to access …`, while the pack transfer prints
+# `RPC failed; curl N`. TLS/certificate errors stay out except the
+# connection-reset-shaped SSL/GnuTLS text below. Bare `bad pack header`
+# and `the remote end hung up unexpectedly` stay unclassified: both are
+# secondary trailers that can follow permanent server-side failure, and
+# transport-caused instances normally carry one of these primary transport
+# lines too.
 
 retry	Recv failure: Operation timed out	Recv failure: Operation timed out
 retry	Operation too slow	Operation too slow. Less than 1024 bytes/sec transferred the last 60 seconds
 retry	Could not resolve host	Could not resolve host: github.com
-retry	RPC failed; curl (18|56|92)	RPC failed; curl 56 GnuTLS recv error (-54): Error in the pull function.
+retry	RPC failed; curl 16	RPC failed; curl 16 Error in the HTTP2 framing layer
+retry	RPC failed; curl 18	RPC failed; curl 18 transfer closed with outstanding read data remaining
+retry	RPC failed; curl 28	RPC failed; curl 28 Timeout was reached
+retry	RPC failed; curl 52	RPC failed; curl 52 Empty reply from server
+retry	RPC failed; curl 55	RPC failed; curl 55 Send failure: Broken pipe
+retry	RPC failed; curl 56	RPC failed; curl 56 GnuTLS recv error (-54): Error in the pull function.
+retry	RPC failed; curl 92	RPC failed; curl 92 HTTP/2 stream 0 was not closed cleanly: CANCEL (err 8)
 retry	RPC failed; HTTP 5[0-9][0-9]	RPC failed; HTTP 503 curl 22 The requested URL returned error: 503
 retry	early EOF	error: index-pack died of early EOF
 retry	unexpected disconnect while reading sideband packet	fatal: unexpected disconnect while reading sideband packet
 retry	Connection reset by peer	fatal: unable to access 'https://github.com/owner/repo.git/': Connection reset by peer
 retry	Failed to connect	Failed to connect to github.com port 443: Operation timed out
-retry	The remote end hung up unexpectedly	fatal: The remote end hung up unexpectedly
+retry	fatal: unable to access .*Empty reply from server	fatal: unable to access 'https://github.com/owner/repo.git/': Empty reply from server
+retry	fatal: unable to access .*transfer closed with outstanding read data remaining	fatal: unable to access 'https://github.com/owner/repo.git/': transfer closed with outstanding read data remaining
+retry	fatal: unable to access .*HTTP/2 stream .*not closed cleanly	fatal: unable to access 'https://github.com/owner/repo.git/': HTTP/2 stream 1 was not closed cleanly before end of the underlying stream
+retry	fatal: unable to access .*SSL_ERROR_SYSCALL	fatal: unable to access 'https://github.com/owner/repo.git/': OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to github.com:443
+retry	fatal: unable to access .*GnuTLS recv error	fatal: unable to access 'https://github.com/owner/repo.git/': GnuTLS recv error (-9): Error decoding the received TLS packet.
+retry	fatal: unable to access .*Connection timed out	fatal: unable to access 'https://github.com/owner/repo.git/': Connection timed out after 30000 milliseconds
 retry	returned error: (50[234]|429)	The requested URL returned error: 429
 # `Couldn’t fetch updates…` is SwiftPM's wrapper for its internal
 # cache-update git fetch — emitted with U+2019, so the pattern matches

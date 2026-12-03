@@ -122,13 +122,13 @@ non-network failure exits on the first attempt.
   | `Recv failure: Operation timed out` — the incident-observed text | printer → retried |
   | `Operation too slow` — git's `lowSpeed` abort; the stall-killer manufactures this failure | printer → retried |
   | `Could not resolve host` — transient DNS | printer → retried |
-  | `RPC failed; curl (18\|56\|92)` — transport-layer RPC abort | printer → retried |
+  | `RPC failed; curl <transport code>` — transport-layer RPC abort, covering curl 16/18/28/52/55/56/92 | printer → retried |
   | `RPC failed; HTTP 5[0-9][0-9]` — server-side failure | printer → retried |
   | `early EOF` — truncated pack | printer → retried |
   | `unexpected disconnect while reading sideband packet` | printer → retried |
   | `Connection reset by peer` | printer → retried |
   | `Failed to connect` — connect-phase TCP failure/timeout | printer → retried |
-  | `The remote end hung up unexpectedly` — server-side abort | printer → retried |
+  | `fatal: unable to access …` with an empty reply, truncated transfer, HTTP/2 stream failure, connection-reset-shaped TLS text, or connection timeout — ref-discovery transport failure | printer → retried |
   | `returned error: (50[234]\|429)` — server error or throttle | printer → retried |
 
   | Do not retry — auth-shaped | Selftest case |
@@ -140,12 +140,17 @@ non-network failure exits on the first attempt.
     immediately: a dead credential must never burn three attempts. `RPC
     failed` is never a bare signature — unqualified it also matches auth
     rejections, the exact failures meant to fail fast; it is always
-    written transport-scoped (`curl 18|56|92` or `HTTP 5xx`). T008's
+    written transport-scoped (a curl transport code or `HTTP 5xx`). T008's
     canary isn't wrapped at all, so its single attempt comes from the
     job shape, not the exclusion.
   - `Could not resolve host` retries a mistyped manifest host twice more
     before failing with the real code — the accepted cost of matching
     DNS failures at all, recorded here rather than discovered in a run.
+  - `the remote end hung up unexpectedly` and `bad pack header` are
+    secondary trailers rather than primary transport evidence; neither is
+    a bare retry signature because either can follow permanent server-side
+    failure. Transport-caused instances normally also carry one of the
+    primary transport lines above.
   - "Original exit code" means the code observed at the step boundary —
     for a wrapped `swift package … tuist` step that is SwiftPM's generic
     failure code: the plugin reports tuist's failure as a diagnostic
@@ -165,7 +170,7 @@ non-network failure exits on the first attempt.
     line is not silently dropped — a `|-` block scalar strips it) with
     no word-splitting and no glob expansion: taken literally, `~`,
     `$HOME`, `$VAR`, `*` are never expanded, so a stray one lands
-    inside the workspace and warns as absent.
+    inside the workspace; if it names nothing, it is already clean.
   - **FR-006b — safety guard.** Every entry is checked before deletion:
     it must normalize to an absolute path strictly inside
     `$GITHUB_WORKSPACE` or `$RUNNER_TEMP` — existing entries resolved
@@ -178,9 +183,9 @@ non-network failure exits on the first attempt.
     themselves and anything outside either tree warn and are skipped
     rather than `rm -rf`'d, so `/` or `../..` cannot reach outside the
     job's trees.
-  - **FR-006c — visibility.** An entry that names nothing emits
-    `::warning::` — a silently skipped path would quietly disable
-    half the wipe.
+  - **FR-006c — visibility.** An entry that names nothing is already
+    clean and emits no warning; entries resolving outside the guarded
+    trees still emit `::warning::` because those indicate operator error.
   - **FR-006d — per-step entries.** A wrapped `swift package` step
     lists the resolved manifest's `.build` — for `swift package …
     -p Projects/` calls that is the repo **root** `.build` (`-p` is
@@ -308,18 +313,18 @@ non-network failure exits on the first attempt.
   exits immediately; retries never mask a new failure mode.
 - **Fetch succeeds on a later attempt** — the step proceeds normally; the
   attempt count is visible in the grouped log.
-- **A `cleanup-dirs` entry that names nothing or escapes the job's
-  trees** — warned on and skipped; the annotation, not silence, is what
-  lets a wiring mistake like a stray `~` or `..` surface in the
-  throwaway run rather than inside a real retry.
+- **A `cleanup-dirs` entry that escapes the job's trees** — warned on
+  and skipped; the annotation, not silence, is what lets a wiring mistake
+  like a stray `..` surface in the throwaway run rather than inside a real
+  retry. An entry that names nothing is already clean and stays quiet.
 - **The repo-root `Tuist.swift` pin stops applying** (version drift, a
   silently ignored option, or the `TUIST_` variable unset in a workflow) —
   generate's fetch returns to the default DerivedData, the builds
   re-clone, and the post-generate invariant check warns on *every* run —
   green ones included — while the pinned `.derivedData/SourcePackages`
-  entry still warns on each retry and downstream logs show `Fetching`
-  lines: the regression announces itself rather than hiding an unwiped
-  corpse or an unretried fetch.
+  cleanup entry quietly has nothing to remove and downstream logs show
+  `Fetching` lines: the regression announces itself rather than hiding an
+  unwiped corpse or an unretried fetch.
 - **In-process xcodebuild fetches** — covered by explicit `-scmProvider
   system` on every resolving invocation and in the manifest's
   internal-resolve args: the system git reads the config FILE, an

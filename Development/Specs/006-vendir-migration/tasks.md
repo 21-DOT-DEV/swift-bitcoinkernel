@@ -153,13 +153,14 @@ builds and tests.
 
 ## Phase 8 — CI freshness check (PR 6)
 
-- [ ] T021 Add `.github/workflows/vendir-check.yml`: path filters covering
+- [x] T021 Add `.github/workflows/vendir-check.yml`: path filters covering
   `.gitignore`, `.gitattributes`, and the two local composite actions as
   well as the recipe, patches, vendored outputs, and workflow;
   least-privilege permissions, checkout without persisted credentials,
   `github-git-auth`, vendir 0.47.0 pinned by SHA-256 and
-  installed with `curl --retry`, `timeout-minutes: 15`, upstream
-  URL/ref/lock validation using the peeled release tag, locked sync through
+  installed with `curl --retry`, `timeout-minutes: 15`, exact ordered
+  destination-set validation plus upstream URL/ref/lock validation using
+  the peeled release tag, locked sync through
   `retry-on-fetch-flake` with
   `cleanup-dirs: .vendir-upstream`, patch application, and an empty filtered
   scoped-status requirement. Add the vendir and
@@ -169,7 +170,7 @@ builds and tests.
   and filtering output before testing emptiness rather than gating on the
   pipeline's exit code · `.github/workflows/vendir-check.yml`,
   `.github/actions/retry-on-fetch-flake/signatures.tsv`
-- [ ] T022 Document the workflow in both workflow inventories and the
+- [x] T022 Document the workflow in both workflow inventories and the
   validation command list, and validate the workflow locally with
   actionlint · `.github/AGENTS.md`, `Development/Guides/ci.md`
 - [ ] T023 Confirm the workflow passes on a real GitHub runner · CI
@@ -201,8 +202,8 @@ box remains unchecked except work explicitly deferred.
 | 2 | [x] | Header-copy cleanup | T012, T013 | ~1,850, deletion-dominated | PR 1 |
 | 3 | [x] | Fixture layout cleanup | T014, T015 | ~300, deletion-dominated | PR 2 |
 | 4 | [x] | Byte-preserving `vendir.yml` rewrite | T016, T017 | ~330 | PR 3 |
-| 5 | [ ] | Patch relocation and script retirement | T018–T020 | ~250 | PR 4 |
-| 6 | [ ] | CI freshness check | T021–T023 | ~120 | PR 5 |
+| 5 | [x] | Patch relocation and script retirement | T018–T020 | ~250 | PR 4 |
+| 6 | [ ] | CI freshness check | T021–T023 | ~240 | PR 5 |
 | 7 | [ ] | Closeout | T024–T026 | ~100 | PR 6 |
 
 Numbered order is the landing sequence. The PRs are strictly sequential and

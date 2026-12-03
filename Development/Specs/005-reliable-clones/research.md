@@ -290,7 +290,6 @@ the expression before the action sees it, so the pin and the wipe share
 the one env definition rather than drifting; a pin or
 env-var regression announces itself on *every* run — the post-generate
 step warns whenever `checkouts/` is absent or empty — with
-the cleanup's absent-path warning still covering the retry path and
 `Fetching` lines in downstream logs as the last resort. Wrapped
 xcodebuild steps
 elsewhere still pin their clone state to a fixed repo-local path with
@@ -300,10 +299,11 @@ confirms `-derivedDataPath` is honored on `-resolvePackageDependencies`
 too, but the purpose-built flag is the explicit form. One input-shape
 detail carries weight: entries reach the script as plain text and are
 taken literally — `~`, `$HOME`, `$VAR` are never expanded, so a stray
-one lands inside the workspace and warns as absent rather than
-expanding somewhere the guard would refuse anyway — and an entry that
-names nothing warns rather than skips silently, since a misspelled path
-would quietly disable half the wipe. The dedicated resolve
+one lands inside the workspace rather than expanding somewhere the guard
+would refuse anyway. An entry that names nothing is already clean rather
+than a warning, because fetch work often fails before creating its output
+directory; entries escaping the guarded trees still warn because those
+indicate operator error. The dedicated resolve
 steps themselves are the industry shape — retry the install step, never
 the suite: `npm ci` removes `node_modules` itself before installing, and
 the canonical bundler flake recipe is `rm -rf vendor/bundle && bundle

@@ -24,8 +24,8 @@ description: >-
 #     to $GITHUB_WORKSPACE (the caller's cwd when invoked outside a runner —
 #     a missing workspace off-runner roots the wipe there with a notice; on
 #     a runner it refuses), and must normalize strictly inside that root or
-#     $RUNNER_TEMP — anything else warns and is skipped, as does an entry
-#     naming nothing.
+#     $RUNNER_TEMP — anything outside those trees warns and is skipped; an
+#     entry naming nothing is already clean and stays quiet.
 #
 # Detailed rationale: Development/Specs/005-reliable-clones/research.md §6.
 
