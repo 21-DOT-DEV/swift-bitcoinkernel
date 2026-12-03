@@ -1,0 +1,196 @@
+name: Vendir Check
+
+# Reproduces the committed vendored Bitcoin Core files at the commit recorded
+# in vendir.lock.yml and fails when the result differs. That catches a
+# hand-edited vendored file, a vendir.yml pattern that no longer selects the
+# committed set, a patch that no longer applies, and a vendir.lock.yml that no
+# longer matches the upstream release tag. Only network work is retried; patch
+# application and the comparison fail immediately.
+#
+# If this workflow is ever added as a required check, the path filters must
+# go: a required check skipped by path filtering stays Pending and blocks
+# unrelated PRs.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'vendir*.yml'
+      - 'Development/Patches/bitcoin/*.patch'
+      - 'Sources/bitcoind/**'
+      - 'Sources/libbitcoinkernel/**'
+      - 'Sources/crc32c/**'
+      - 'Sources/leveldb/**'
+      - 'Sources/minisketch/**'
+      - 'Sources/secp256k1/**'
+      - 'Tests/BitcoinTests/Fixtures/**'
+      - '.gitignore'
+      - '.gitattributes'
+      - '.github/actions/github-git-auth/**'
+      - '.github/actions/retry-on-fetch-flake/**'
+      - '.github/workflows/vendir-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'vendir*.yml'
+      - 'Development/Patches/bitcoin/*.patch'
+      - 'Sources/bitcoind/**'
+      - 'Sources/libbitcoinkernel/**'
+      - 'Sources/crc32c/**'
+      - 'Sources/leveldb/**'
+      - 'Sources/minisketch/**'
+      - 'Sources/secp256k1/**'
+      - 'Tests/BitcoinTests/Fixtures/**'
+      - '.gitignore'
+      - '.gitattributes'
+      - '.github/actions/github-git-auth/**'
+      - '.github/actions/retry-on-fetch-flake/**'
+      - '.github/workflows/vendir-check.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: vendir-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Vendored files match the pinned release
+    runs-on: ubuntu-latest
+    # A local sync takes about 30 seconds. The roughly 250 MB upstream download
+    # is the variable leg, and the bound covers three attempts of it.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # github-git-auth sets a github.com Authorization header globally;
+          # checkout's own persisted credential would make a second one, and
+          # github.com answers two with a bare 400.
+          persist-credentials: false
+
+      # vendir clones bitcoin/bitcoin with the system git, which reads the
+      # header this action writes. Anonymous clones from shared runner
+      # addresses get throttled.
+      - name: Authenticate GitHub clones
+        uses: ./.github/actions/github-git-auth
+        with:
+          token: ${{ github.token }}
+
+      # yq is normally image-bundled. If the image drops it, install the same
+      # pinned version workflow-lint uses rather than letting the upstream
+      # probe fall back to text scraping.
+      - name: Ensure yq
+        env:
+          YQ_VERSION: "4.53.6"
+          YQ_SHA256: "c5f056448f973ae7d39b5401949648a78f2dc1947d6a8eb65be60d5c504b9385"
+        run: |
+          command -v yq >/dev/null && exit 0
+          curl --retry 3 --retry-all-errors -sSfL -o "$RUNNER_TEMP/yq" \
+            "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64"
+          echo "$YQ_SHA256  $RUNNER_TEMP/yq" | sha256sum -c -
+          sudo install -m 0755 "$RUNNER_TEMP/yq" /usr/local/bin/yq
+
+      # Prove before the large download that the recipe still names the exact
+      # output set and the one expected upstream, and that its release tag
+      # currently peels to the lock's commit. Do not require the tag to appear
+      # in the lock's tags list: vendir 0.47.0 derives that list with `git
+      # describe`, which chooses only one tag when several point at the same
+      # commit (carvel-dev/vendir#470). The live peeled-tag comparison is the
+      # integrity invariant.
+      - name: Validate the recipe and upstream tag
+        uses: ./.github/actions/retry-on-fetch-flake
+        with:
+          label: upstream tag probe
+          cleanup-dirs: ""
+          command: |
+            recipe_git_entries=$(yq -r '[.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null)] | length' vendir.yml)
+            [ "$recipe_git_entries" = "1" ] || { echo "::error::vendir.yml must have exactly one git contents entry at .vendir-upstream/bitcoin (found $recipe_git_entries)"; exit 1; }
+            lock_git_entries=$(yq -r '[.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null)] | length' vendir.lock.yml)
+            [ "$lock_git_entries" = "1" ] || { echo "::error::vendir.lock.yml must have exactly one git contents entry at .vendir-upstream/bitcoin (found $lock_git_entries)"; exit 1; }
+            # A removed or renamed destination is outside vendir's sync scope:
+            # vendir would leave the old committed tree untouched and the status
+            # comparison could falsely pass. Order matters too because the first
+            # entry is the only network fetch and later entries copy from it.
+            actual_dirs=$(yq -r '.directories[].path' vendir.yml)
+            expected_dirs=$(printf '%s\n' \
+              .vendir-upstream/bitcoin \
+              Sources/crc32c \
+              Sources/leveldb \
+              Sources/minisketch \
+              Sources/secp256k1 \
+              Sources/libbitcoinkernel \
+              Sources/bitcoind \
+              Tests/BitcoinTests/Fixtures)
+            [ "$actual_dirs" = "$expected_dirs" ] || { printf 'actual vendir directories:\n%s\n' "$actual_dirs"; echo "::error::vendir.yml directories must exactly match the expected ordered upstream and output set"; exit 1; }
+            url=$(yq -r '.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null) | .git.url' vendir.yml)
+            ref=$(yq -r '.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null) | .git.ref' vendir.yml)
+            locked_sha=$(yq -r '.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null) | .git.sha' vendir.lock.yml)
+            [ "$url" = "https://github.com/bitcoin/bitcoin.git" ] || { echo "::error::vendir.yml upstream URL is '$url', expected exactly https://github.com/bitcoin/bitcoin.git"; exit 1; }
+            [ -n "$ref" ] && [ "$ref" != "null" ] || { echo "::error::vendir.yml upstream ref is empty"; exit 1; }
+            printf '%s' "$locked_sha" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::vendir.lock.yml git sha '$locked_sha' is not a full lowercase commit id"; exit 1; }
+            # --exit-code makes a contacted-but-missing ref exit 2 instead of
+            # succeeding silently. Only stdout is captured; warnings and network
+            # errors stay visible on stderr and cannot corrupt the parse.
+            if remote=$(git ls-remote --exit-code "$url" "refs/tags/$ref^{}"); then
+              :
+            else
+              rc=$?
+              if [ "$rc" -eq 2 ]; then
+                echo "::error::upstream has no peeled ref refs/tags/$ref^{} — the tag is missing, misspelled, deleted, or lightweight"
+              else
+                echo "::error::upstream tag probe failed for refs/tags/$ref^{} (git exit $rc)"
+              fi
+              exit 1
+            fi
+            line_count=$(printf '%s\n' "$remote" | grep -c . || true)
+            [ "$line_count" = "1" ] || { printf '%s\n' "$remote"; echo "::error::upstream tag probe returned $line_count lines for refs/tags/$ref^{}, expected exactly one peeled tag"; exit 1; }
+            remote_sha=$(printf '%s\n' "$remote" | awk 'NR == 1 {print $1}')
+            remote_ref=$(printf '%s\n' "$remote" | awk 'NR == 1 {print $2}')
+            [ "$remote_ref" = "refs/tags/$ref^{}" ] || { echo "::error::upstream tag probe returned '$remote_ref', expected exactly refs/tags/$ref^{}"; exit 1; }
+            [ "$remote_sha" = "$locked_sha" ] || { echo "::error::upstream tag $ref peels to $remote_sha, but vendir.lock.yml pins $locked_sha — moved tag or stale lock"; exit 1; }
+            echo "upstream tag $ref peels to locked commit $locked_sha"
+
+      # Pinned release binary with a hard-coded hash, at the version
+      # vendir.yml names in minimumRequiredVersion. Bump the two together.
+      - name: Install vendir
+        env:
+          VENDIR_URL: https://github.com/carvel-dev/vendir/releases/download/v0.47.0/vendir-linux-amd64
+          VENDIR_SHA256: 9d1099f48f04882a716934178bb9ba8f2373c96b0bea536540106757bc4081e3
+        run: |
+          curl --retry 3 --retry-all-errors -sSfL "$VENDIR_URL" -o "$RUNNER_TEMP/vendir"
+          echo "$VENDIR_SHA256  $RUNNER_TEMP/vendir" | sha256sum --check
+          chmod 0755 "$RUNNER_TEMP/vendir"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Sync at the locked commit
+        uses: ./.github/actions/retry-on-fetch-flake
+        with:
+          label: vendir sync
+          # vendir 0.47.0 stages each run in a random `.vendir-tmp-*` sibling.
+          # cleanup-dirs is deliberately literal, so remove that scratch shape
+          # inside every retried command before the fetch starts.
+          command: |
+            rm -rf .vendir-tmp-*
+            vendir sync --locked
+          cleanup-dirs: .vendir-upstream
+
+      # Concatenation is load-bearing: git apply validates the whole ordered
+      # series in memory before writing, so a failure writes no partial result.
+      - name: Apply the vendoring patches
+        run: cat Development/Patches/bitcoin/*.patch | git apply -
+
+      # The scoped status check must report no tracked, untracked, or relevant
+      # ignored difference. Do not gate on the pipeline's exit code: grep exits
+      # 1 when filtering leaves no output. Capture, filter, then test emptiness.
+      - name: Compare with the committed files
+        run: |
+          out=$(git status --porcelain --ignored=matching --untracked-files=all -- \
+            vendir.lock.yml \
+            Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1} \
+            Tests/BitcoinTests/Fixtures) || exit 1
+          out=$(printf '%s\n' "$out" | grep -v '/\.DS_Store$' || true)
+          [ -z "$out" ] || { printf '%s\n' "$out"; exit 1; }
+          echo "vendored files reproduce from the pinned release"

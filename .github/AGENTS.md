@@ -31,6 +31,7 @@ This directory contains GitHub configuration and CI workflows. Detailed operatio
 | `flake-hunt.yml` | Manually repeat one demo-app test bundle to investigate intermittent failures |
 | `development-docs.yml` | Validate planning-document frontmatter, generated indexes, and Vale structure |
 | `actions-selftest.yml` | Self-test local composite actions, including authentication and retry behavior |
+| `vendir-check.yml` | Reproduce the vendored Bitcoin Core files at the locked upstream commit and require no difference |
 | `workflow-lint.yml` | Lint workflows and composite actions, including the mechanical authorization rules |
 
 ## Platform coverage

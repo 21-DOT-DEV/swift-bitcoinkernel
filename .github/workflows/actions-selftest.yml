@@ -278,12 +278,12 @@ jobs:
                 bash "$ACTION_DIR/retry.sh" 2>&1) || true
           printf '%s\n' "$out"
           fail=0
-          # `/`, `../..`, `a/../..`, `link-parent/escape-target` resolve out;
-          # `~`, `*`, `.build` name nothing — 7 warnings, nothing else
-          # deleted. `dead-link` can't be canonicalized (its target is
-          # missing) yet still wipes: the link node is what rm removes.
+          # `/`, `../..`, `a/../..`, `link-parent/escape-target` resolve out —
+          # 4 warnings. `~`, `*`, `.build` name nothing and are already clean,
+          # so they warn no longer. `dead-link` can't be canonicalized (its
+          # target is missing) yet still wipes: the link node is what rm removes.
           warns=$(printf '%s' "$out" | grep -c '::warning::' || true)
-          [ "$warns" -eq 7 ] || { echo "::error::guard emitted $warns warnings, expected 7"; fail=1; }
+          [ "$warns" -eq 4 ] || { echo "::error::guard emitted $warns warnings, expected 4"; fail=1; }
           [ -f "$RUNNER_TEMP/../escape-target/keep" ] || { echo "::error::symlinked parent was followed outside the trees"; fail=1; }
           [ -f "$GITHUB_WORKSPACE/star-file" ] || { echo "::error::literal '*' entry glob-expanded into the workspace"; fail=1; }
           [ ! -e "$GITHUB_WORKSPACE/wipe-me" ] || { echo "::error::workspace entry not wiped"; fail=1; }

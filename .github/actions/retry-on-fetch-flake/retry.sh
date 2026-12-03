@@ -205,9 +205,10 @@ wipe_dirs() {
     if [ -e "$resolved" ] || [ -L "$resolved" ]; then
       rm -rf -- "$resolved"
       wiped=$((wiped + 1))
-    else
-      echo "::warning::cleanup-dirs entry '$entry' ($resolved) names nothing — a misspelled path disables half the wipe"
     fi
+    # A missing entry is already clean. Fetch work commonly fails before its
+    # output directory exists, so warning there would misread normal operation
+    # as a misspelling.
   done <<< "$CLEANUP_DIRS"
   [ "$wiped" -gt 0 ] && echo "wiped $wiped resolution dir(s) before retry"
   return 0

@@ -232,20 +232,30 @@ destination, `.gitignore`, `.gitattributes`, either local action it uses, or the
 workflow, plus `workflow_dispatch`. `permissions: {}`
 at the workflow level and `contents: read` on the job; `actions/checkout`
 with `persist-credentials: false`, then `github-git-auth`. Before the
-download, the job reads the recipe's upstream `url:` and `ref:` and the
-lock's `sha:` and `tags:` list; the URL must be exactly
-`https://github.com/bitcoin/bitcoin.git`, the ref must be a tag recorded
-in the lock, and `git ls-remote <url> refs/tags/<ref>^{}` must print the
-locked commit. The lookup is itself a network fetch step, so it runs
-through `retry-on-fetch-flake` separately from the download. That names a
+download, the job reads the recipe's ordered destination list, upstream
+`url:` and `ref:`, and the lock's `sha:`; the destinations must exactly
+match the expected upstream scratch directory, six output trees, and
+fixture tree in order so a removed or renamed destination cannot leave an
+uncompared committed tree behind. The URL must be exactly
+`https://github.com/bitcoin/bitcoin.git`, and
+`git ls-remote --exit-code <url> refs/tags/<ref>^{}` must print the locked
+commit as the tag's single peeled result. The lock's `tags:` list is not
+part of the invariant: vendir 0.47.0 derives it with `git describe`, which
+chooses one tag when several point at the same commit
+(carvel-dev/vendir#470), while a pull request could edit the list anyway.
+Live upstream resolution is the authority. The lookup is itself a network
+fetch step, so it runs through `retry-on-fetch-flake` separately from the
+download. That names a
 moved tag or a `ref:` edit whose lock was not regenerated before vendir's
 shallow fetch can turn either into a checkout error or a false pass.
 vendir is installed by `curl --retry` plus a hard-coded release
 SHA-256, pinned at 0.47.0. The job carries `timeout-minutes: 15`, and the
 verify command is split so that only network work is retried:
 `vendir sync --locked` through `retry-on-fetch-flake` with
-`cleanup-dirs: .vendir-upstream`, then the concatenated `git apply`
-command. The final comparison is this scoped status pipeline, using brace
+`cleanup-dirs: .vendir-upstream`; the wrapped command also removes
+vendir's random `.vendir-tmp-*` staging directories before every attempt,
+then the concatenated `git apply` command runs outside the retry wrapper.
+The final comparison is this scoped status pipeline, using brace
 expansion in bash or zsh:
 
 ```sh
