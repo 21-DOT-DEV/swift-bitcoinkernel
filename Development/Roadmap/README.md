@@ -1,7 +1,7 @@
 # swift-bitcoinkernel Product Roadmap
 
-**Version**: v2.3.1  
-**Last Updated**: 2026-11-22  
+**Version**: v2.3.2  
+**Last Updated**: 2026-12-04  
 **Status**: Active Development
 
 ---
@@ -39,7 +39,7 @@
 | 7 | Lightning Integration | FUTURE | [phase-7-lightning-integration.md](phase-7-lightning-integration.md) |
 | 8 | RPC Server & Privacy | FUTURE | [phase-8-rpc-server.md](phase-8-rpc-server.md) |
 | 9 | Distribution & Release Artifacts | PLANNED | [phase-9-distribution.md](phase-9-distribution.md) |
-| 10 | Vendir Migration | IN PROGRESS | [phase-10-vendir-migration.md](phase-10-vendir-migration.md) |
+| 10 | Vendir Migration | COMPLETE | [phase-10-vendir-migration.md](phase-10-vendir-migration.md) |
 
 **Timeline Model**: Milestone-driven (phases complete when deliverables are done).
 
@@ -207,11 +207,14 @@ A potential soft fork (discussed on delvingbitcoin.org) that would fix the timew
 
 ## Change Log
 
+Dates in this table record when the roadmap revision was published to `main`. Earlier decision, research, or external-alignment dates belong in the description with an explicit label.
+
 | Version | Date | Change Type | Description |
 |---------|------|-------------|-------------|
-| v2.3.1 | 2026-11-22 | PATCH | Added "Test Run Launcher with a Signal Factory" as a Future Consideration: a shared launcher that ends every test-created signal when the run under test finishes, replacing the per-test `defer` line that one review pass found missing from 11 tests. Triggered by the next missed line or a fifth adopting test file. |
-| v2.3.0 | 2026-08-01 | MINOR | 2026 funding-round alignment (shared 2026 outreach roadmap): added Phase 9 (Distribution & Release Artifacts — XCFramework, CocoaPods continuity ahead of the 2026-12-02 trunk freeze) and Phase 10 (Vendir Migration); noted Phase 7.1 (UTXO Lookup API) as pulled into the funded window (Q8), developable independently since Phase 3. |
-| v2.2.4 | 2026-06-04 | PATCH | Added "Direct-to-Peer Transaction Broadcast (Libre-Relay)" as a Future Consideration: a Swift-native re-creation of `tx-pigeon` (reference link), scoped as the opinionated layer over Phase 4.5 broadcast and 6.2 service-flag discovery, not a committed phase. |
+| v2.3.2 | 2026-12-04 | PATCH | Marked Phase 10 (Vendir Migration) COMPLETE with the closeout verification evidence recorded in Spec 006 research §11; the vendir recipe, patch lifecycle, and freshness workflow were already on `main`. |
+| v2.3.1 | 2026-11-23 | PATCH | Added "Test Run Launcher with a Signal Factory" as a Future Consideration: a shared launcher that ends every test-created signal when the run under test finishes, replacing the per-test `defer` line that one review pass found missing from 11 tests. Triggered by the next missed line or a fifth adopting test file. |
+| v2.3.0 | 2026-08-20 | MINOR | 2026 funding-round alignment (aligned 2026-08-01 with the shared 2026 outreach roadmap): added Phase 9 (Distribution & Release Artifacts — XCFramework, CocoaPods continuity ahead of the 2026-12-02 trunk freeze) and Phase 10 (Vendir Migration); noted Phase 7.1 (UTXO Lookup API) as pulled into the funded window (Q8), developable independently since Phase 3. |
+| v2.2.4 | 2026-06-06 | PATCH | Added "Direct-to-Peer Transaction Broadcast (Libre-Relay)" as a Future Consideration: a Swift-native re-creation of `tx-pigeon` (reference link), scoped as the opinionated layer over Phase 4.5 broadcast and 6.2 service-flag discovery, not a committed phase. |
 | v2.2.3 | 2026-05-07 | PATCH | Added Filter Registration API (7.2) to Phase 7. Based on cross-implementation research across LDK, CLN, BDK, Kyoto, and Floresta. LDK's `Filter` trait pattern selected as best approach. Change logs now describe features by BIP number, project names kept only in Reference lines as implementation pointers. Global risks use BIP numbers. Mirrors v2.2.1 Floresta/Utreexo treatment. |
 | v2.2.1 | 2026-05-07 | PATCH | Added Utreexo as a Future Consideration in index and Phase 6 note. Clarified that Floresta references are for P2P infrastructure (wire protocol, BIP 324, mempool), not Utreexo itself. |
 | v2.2.0 | 2026-05-07 | MINOR | Added Phase 8: RPC Server & Privacy (JSON-RPC server, Ricochet, STONEWALL, PayJoin/BIP 78, BIP 47 Payment Codes). Added Binary Fuse filter alternative note to Phase 5. Added Cluster Mempool alignment and node fingerprinting privacy notes to Phase 6. Cross-referenced delvingbitcoin.org (Binary Fuse filters, Great Consensus Cleanup Revival, Cluster Mempool, Fingerprinting nodes). Explored kernel-i-node, kernel-node, rust-esplora-client, yuki, MainFltrWallet, samourai-wallet-android. |

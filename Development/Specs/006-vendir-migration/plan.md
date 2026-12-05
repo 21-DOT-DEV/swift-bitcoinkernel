@@ -2,8 +2,8 @@
 feature: 006
 title: Migrate Bitcoin Core vendoring from subtree extraction to vendir
 phase: 10 · Vendir Migration
-status: In Progress
-updated: 2026-12-01
+status: Implemented
+updated: 2026-12-04
 adrs: [0010, 0011, 0012]
 ---
 
@@ -42,6 +42,13 @@ plain commands, patches applied to the copied sources). Ordered work:
 [tasks.md](./tasks.md). Evidence: [research.md](./research.md). No
 spec.md: this is repository tooling with no user-facing requirements,
 and acceptance is byte parity (§1).
+
+> Outstanding verification: `T026` in [tasks.md](./tasks.md) is the
+> maintainer's final review of the landed series and its continuous-integration
+> evidence. Only the maintainer may record that judgment; this plan's
+> `Implemented` status means the migration implementation has merged, not that
+> maintainer acceptance has already occurred. When the maintainer records
+> `T026`, remove this note.
 
 ## 1. Goal & success criteria
 
@@ -118,9 +125,9 @@ the existing build and test matrix.
   satisfied. Same upstream and same release (v31.0), pinned by tag in
   `vendir.yml` and by resolved commit in `vendir.lock.yml`. Patches are
   re-applied on every sync to freshly copied files, so a patch that
-  stops applying fails the sync. The planned Constitution 2.4.0 amendment
-  in T019 names the two commands and adds the reproducibility requirement
-  the CI job enforces.
+  stops applying fails the sync. The Constitution 2.4.0 amendment that
+  landed in T019 names the two commands and adds the reproducibility
+  requirement the CI job enforces.
 - **Principle II** (C++ interop): satisfied. No vendored C/C++ source
   changes. The kernel's public C header reaches Swift through a
   forwarding header instead of a duplicate, so the declarations Swift
@@ -316,11 +323,11 @@ not a pin: run the vendir version the workflow pins.
 
 ## 6. Implementation steps
 
-The remaining work is one design PR plus six implementation and closeout PRs,
-all strictly sequential and all targeting `main`. Branches may be prepared
-locally ahead of time, but a PR opens only after its predecessor merges. This
-keeps every opened PR inside the existing CI triggers, which select pull
-requests targeting `main`, and avoids rebasing a parallel stack after squash
+The work was sliced as one design PR plus six implementation and closeout PRs,
+all strictly sequential and all targeting `main`. Branches could be prepared
+locally ahead of time, but a PR opened only after its predecessor merged. This
+kept every opened PR inside the existing CI triggers, which select pull
+requests targeting `main`, and avoided rebasing a parallel stack after squash
 merges. The slices are coherent repository states rather than one PR per
 task:
 
@@ -364,12 +371,12 @@ Already true on `main` from the first three migration phases:
       are gone
 - [x] `vendir.lock.yml` pins the commit `v31.0` resolves to, `6574cb40`
 
-End-state checks still to earn in the ordered PRs:
+End-state checks earned in the ordered PRs:
 
 - [x] `vendir sync` plus the ordered patch step reproduces the six
       source trees and the test data byte for byte (the scoped status check
       shows nothing under those paths)
-- [ ] `vendir sync --locked` plus the ordered patch step reproduces that
+- [x] `vendir sync --locked` plus the ordered patch step reproduces that
       tree in CI after the upstream identity check, and `vendir-check.yml`
       passes on a GitHub runner
 - [x] Every `Development/Patches/bitcoin/*.patch` passes `git apply --check -p3
@@ -379,7 +386,7 @@ End-state checks still to earn in the ordered PRs:
       whole copy step
 - [x] `swift build --build-tests` and the non-embedded package tests pass in
       default and `wallet` configurations after the build-affecting slices
-- [ ] The existing PR matrix passes with the forwarding headers and fixture
+- [x] The existing PR matrix passes with the forwarding headers and fixture
       layout: macOS tests including the isolated embedded-node suite, iOS,
       visionOS, tvOS, Linux Docker, DocC, and Tuist demo apps
 

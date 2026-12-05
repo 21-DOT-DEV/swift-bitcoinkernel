@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | Applied here; not yet filed upstream. Still needed on master: the locks remain at `src/rpc/server.cpp:281,292` (checked 2026-07-02). |
-| **Touches** | `src/rpc/server.cpp`, `src/rpc/server.h` |
+| **Touches** | Upstream: `src/rpc/server.cpp`. The local artifact also touches `src/rpc/server.h` because it carries `ResetRPC()` early. |
 | **Depends on** | Nothing. |
 | **Unlocks** | [Reset four globals at shutdown](shutdown-reset.md) — it needs `InterruptRPC()`/`StopRPC()` to be restartable first. Locally this patch also carries the `ResetRPC()` helper; upstream that helper ships with the shutdown PR (see the must-not list below). |
 | **File as** | Direct pull request, step 5 of [the pipeline](../UPSTREAMING.md#the-pipeline). Link the discussion thread for context; the crash fix justifies the PR on its own. |
@@ -18,16 +18,16 @@
 diff --git a/src/rpc/server.cpp b/src/rpc/server.cpp
 --- a/src/rpc/server.cpp
 +++ b/src/rpc/server.cpp
-@@ -27,7 +27,6 @@
+@@ -25,7 +25,6 @@
  #include <cassert>
  #include <chrono>
  #include <memory>
 -#include <mutex>
  #include <string_view>
  #include <unordered_map>
-
-@@ -279,22 +278,26 @@ void StartRPC()
-
+ 
+@@ -278,25 +277,20 @@
+ 
  void InterruptRPC()
  {
 -    static std::once_flag g_rpc_interrupt_flag;
@@ -43,7 +43,7 @@ diff --git a/src/rpc/server.cpp b/src/rpc/server.cpp
 +    // Interrupt e.g. running longpolls
 +    g_rpc_running = false;
  }
-
+ 
  void StopRPC()
  {
 -    static std::once_flag g_rpc_stop_flag;
@@ -58,27 +58,12 @@ diff --git a/src/rpc/server.cpp b/src/rpc/server.cpp
 +    LogDebug(BCLog::RPC, "Stopping RPC\n");
 +    DeleteAuthCookie();
 +    LogDebug(BCLog::RPC, "RPC stopped.\n");
-+}
-+
-+void ResetRPC()
-+{
-+    LOCK(g_rpc_warmup_mutex);
-+    fRPCInWarmup = true;
-+    rpcWarmupStatus = "RPC server started";
  }
-
-diff --git a/src/rpc/server.h b/src/rpc/server.h
---- a/src/rpc/server.h
-+++ b/src/rpc/server.h
-@@ -133,6 +133,7 @@ extern CRPCTable tableRPC;
- void StartRPC();
- void InterruptRPC();
- void StopRPC();
-+void ResetRPC();
- UniValue JSONRPCExec(const JSONRPCRequest& jreq, bool catch_errors);
+ 
+ bool IsRPCRunning()
 ```
 
-The diff matches the vendored v31.0 tree and applies cleanly to it (checked 2026-07-17); rebase onto current `master` before opening the PR.
+This diff shows the upstream-shaped change, not the `.patch` artifact verbatim. It intentionally omits `ResetRPC()` and the `src/rpc/server.h` declaration because upstream that helper ships with the shutdown patch that first calls it. The local artifact includes both pieces at this repository's `Sources/...` paths because the local shutdown patch is already present (the path conversion is in [`UPSTREAMING.md`](../UPSTREAMING.md)). The displayed diff applies directly to upstream v31.0; rebase onto current `master` before opening the PR.
 
 ## Writing the PR
 
