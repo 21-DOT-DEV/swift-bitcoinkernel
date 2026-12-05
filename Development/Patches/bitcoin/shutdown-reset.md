@@ -22,13 +22,41 @@ The four globals, and the assertion each one trips on restart:
 ## The change
 
 ```diff
+diff --git a/src/rpc/server.cpp b/src/rpc/server.cpp
+--- a/src/rpc/server.cpp
++++ b/src/rpc/server.cpp
+@@ -293,6 +293,13 @@
+     LogDebug(BCLog::RPC, "RPC stopped.\n");
+ }
+ 
++void ResetRPC()
++{
++    LOCK(g_rpc_warmup_mutex);
++    fRPCInWarmup = true;
++    rpcWarmupStatus = "RPC server started";
++}
++
+ bool IsRPCRunning()
+ {
+     return g_rpc_running;
+diff --git a/src/rpc/server.h b/src/rpc/server.h
+--- a/src/rpc/server.h
++++ b/src/rpc/server.h
+@@ -133,6 +133,7 @@
+ void StartRPC();
+ void InterruptRPC();
+ void StopRPC();
++void ResetRPC();
+ UniValue JSONRPCExec(const JSONRPCRequest& jreq, bool catch_errors);
+ 
+ #endif // BITCOIN_RPC_SERVER_H
 diff --git a/src/init.cpp b/src/init.cpp
 --- a/src/init.cpp
 +++ b/src/init.cpp
-@@ -414,6 +414,12 @@ void Shutdown(NodeContext& node)
-
+@@ -413,6 +413,14 @@
+ 
      RemovePidFile(*node.args);
-
+ 
 +    // Reset global state so that bitcoind_main() can be called again within
 +    // the same process (e.g. an embedded app that restarts the daemon
 +    // without relaunching).
@@ -39,9 +67,10 @@ diff --git a/src/init.cpp b/src/init.cpp
 +
      LogInfo("Shutdown done");
  }
+ 
 ```
 
-The diff matches the vendored v31.0 tree and applies cleanly to it (checked 2026-07-17; the insertion point sits at `src/init.cpp:414-416` there). On master the function may have shifted, but the insertion point — after `RemovePidFile`, before the final "Shutdown done" log line — is unambiguous. Rebase onto current `master` before opening the PR.
+This diff shows the complete upstream-shaped change, not the `.patch` artifact verbatim. Upstream, this patch adds `ResetRPC()` and its `src/rpc/server.h` declaration because the preceding RPC patch intentionally does not carry an uncalled helper. Locally those helper changes are already in the RPC artifact, so this artifact applies only the `src/init.cpp` change at this repository's `Sources/...` path after `vendir sync` (the conversion is in [`UPSTREAMING.md`](../UPSTREAMING.md)). Its shutdown comment also names iOS/macOS explicitly where this upstream-shaped display says only embedded app; the functional insertion is the same. The displayed diff applies directly to upstream v31.0 after the upstream-shaped RPC diff. On master the function may have shifted, but the insertion point — after `RemovePidFile`, before the final "Shutdown done" log line — is unambiguous. Rebase onto current `master` before opening the PR.
 
 ## Writing the PR
 

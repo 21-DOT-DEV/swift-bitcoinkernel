@@ -415,3 +415,182 @@ rejected the idea for this repository:
 The cache therefore is not documented as part of the sync. This does not
 change the fetch-shape decision in §2; it only means each sync still pays the
 large shallow fetch until a vendir release ships targeted fetch behavior.
+
+## 11. Closeout verification — independent proof after landing
+
+The closeout rechecked the landed implementation from upstream source objects,
+repository Git objects, a disposable sync copy, and raw continuous-integration
+logs. It did not treat the unmerged reference implementation or a green
+checkmark alone as proof.
+
+- **Upstream identity.** `git ls-remote --exit-code
+  https://github.com/bitcoin/bitcoin.git refs/tags/v31.0^{}` printed
+  `6574cb40869b96b9ffc79c19dc8f4e467d60f321`, the same commit recorded as
+  `sha:` in `vendir.lock.yml`. This proves the release tag currently resolves
+  to the locked commit; cryptographic verification of the signed tag remains
+  deferred (§6 explains the signed-tag versus peeled-commit identity; plan §9
+  records the deferral).
+- **Kernel source selection.** At the pinned upstream commit,
+  `src/kernel/CMakeLists.txt` names 69 unconditional `.cpp` files, the
+  unconditional part of `bitcoin_crypto` in `src/crypto/CMakeLists.txt` adds
+  17, and `clientversion.cpp` adds 1. The kernel positive list and bitcoind
+  exclusion list in `vendir.yml` each contain those same 87 paths, with zero
+  missing and zero extra entries. The four conditionally built SIMD sources
+  stay outside the kernel list. `ctaes.c` is copied only because `aes.cpp`
+  includes it textually; `Package.swift` excludes it as a separate compilation
+  input.
+- **Byte reproduction.** In a disposable clone, `vendir sync --locked`
+  followed by `cat Development/Patches/bitcoin/*.patch | git apply -`
+  reproduced all 791 output files with zero missing, zero extra, and zero
+  different hashes. Including `vendir.lock.yml`, the comparison scope was 792
+  paths. This proves reproduction, not selection intent; the upstream build
+  metadata comparison above is the independent selection evidence.
+- **Patch lifecycle and failure behavior.** Each of the five patches passed
+  `git apply --check -p3 --directory=.vendir-upstream/bitcoin` against the
+  pristine filtered download and `git apply -R --check` against the copied
+  sources. In negative controls, one mutated byte in
+  `Sources/libbitcoinkernel/src/validation.cpp` was reported by the scoped
+  status check. With a later patch deliberately broken, concatenated input
+  wrote zero files before failing, while separate patch-file arguments left
+  five earlier-patch files written; a dependent two-patch control showed the
+  same validation difference. Concatenation is therefore a correctness
+  requirement, not a style choice.
+- **Provenance and shadowing.** The 791 output files classify as 766
+  unchanged upstream files (763 source or license files and 3 JSON fixtures),
+  6 upstream target files patched by the five declared patch artifacts (one
+  patch spans both Bitcoin targets), 14 project-owned support files, and 5
+  project-owned generated stand-ins. The inventory found zero unexpected
+  paths. The release-bump shadow probe against pristine v31.0 printed no
+  upstream file at any literal `ignorePaths` destination.
+- **Continuous integration.** `vendir-check.yml` passed as run
+  `47094990671` on PR #109 and as run `47174501679` after the merge to
+  `main`. In both raw logs, the steps through “Validate the recipe and
+  upstream tag”, “Sync at the locked commit”, “Apply the vendoring patches”,
+  and “Compare with the committed files” succeeded; the logs print
+  `upstream tag v31.0 peels to locked commit
+  6574cb40869b96b9ffc79c19dc8f4e467d60f321` and
+  `vendored files reproduce from the pinned release`. The runner image was
+  GitHub-hosted Ubuntu.
+- **Pull-request matrix.** PRs #104, #106, #107, and #108 each had all 12
+  checks green. PR #109 had all 22 checks green, including the vendir,
+  workflow-lint, and action-self-test checks. In its macOS default job, the
+  non-embedded test invocation passed, the isolated embedded-node invocation
+  passed, and the job completed successfully after running documentation
+  generation for both `Bitcoin` and `BitcoinKernel`.
+- **Reference implementation.** Branch
+  `006-VENDIR-MIGRATION-PLAIN-COMMANDS` is one unmerged commit,
+  `9e0b8955a14b62f0e8bc49e3c4702405d4f93cc3`, based on
+  `fe344ee6a6b05a67ab6e63f5cf2fb6eea103b40c`. Its scoped output tree and
+  `main` each contain the same 791 file paths; only the two forwarding-header
+  blobs differ because `main` adds include guards around the same forwarding
+  include. The vendoring design therefore already landed in evolved form,
+  and the branch remains forensic evidence rather than a merge source.
+
+### Reproducing the closeout checks
+
+Run these commands from a disposable clone or worktree, not the maintainer's
+working tree: the sync rewrites the vendored output trees. Use vendir 0.47.0,
+the version named in `vendir.yml`. Expected results are part of the proof; a
+different count, a missing path, or a nonempty status list is a failure.
+
+**1. Upstream identity.** Resolve the peeled release tag and compare it with
+the lock:
+
+```sh
+git ls-remote --exit-code \
+  https://github.com/bitcoin/bitcoin.git \
+  'refs/tags/v31.0^{}'
+# Expected: 6574cb40869b96b9ffc79c19dc8f4e467d60f321 refs/tags/v31.0^{}
+```
+
+**2. Kernel source selection.** Inspect Bitcoin Core's own build metadata at
+the locked commit:
+
+```sh
+git clone --filter=blob:none --no-checkout \
+  https://github.com/bitcoin/bitcoin.git /tmp/bitcoin-v31-check
+git -C /tmp/bitcoin-v31-check checkout --detach \
+  6574cb40869b96b9ffc79c19dc8f4e467d60f321
+awk '/add_library\(bitcoinkernel/,/^\)/' \
+  /tmp/bitcoin-v31-check/src/kernel/CMakeLists.txt |
+  grep -c '\.cpp'     # Expected: 69
+awk '/add_library\(bitcoin_crypto/,/^\)/' \
+  /tmp/bitcoin-v31-check/src/crypto/CMakeLists.txt |
+  grep -c '\.cpp'     # Expected: 17
+grep -c '^  clientversion.cpp' \
+  /tmp/bitcoin-v31-check/src/CMakeLists.txt   # Expected: 1
+```
+
+The resulting 87 logical paths are the kernel list. Normalize the `../` entries
+in `src/kernel/CMakeLists.txt` relative to `src/`, then compare them with the
+`src/*.cpp` positive list in the `Sources/libbitcoinkernel` entry of
+`vendir.yml` and with the kernel exclusion list in the `Sources/bitcoind`
+entry. Expected: zero missing and zero extra entries in both comparisons. The
+conditional `sha256_arm_shani.cpp`, `sha256_avx2.cpp`, `sha256_sse41.cpp`, and
+`sha256_x86_shani.cpp` entries are outside the unconditional list.
+
+**3. Byte reproduction.** In the disposable repository copy:
+
+```sh
+rm -rf .vendir-tmp-* .vendir-upstream
+vendir sync --locked
+cat Development/Patches/bitcoin/*.patch | git apply -
+git status --porcelain --ignored=matching --untracked-files=all -- \
+  vendir.lock.yml \
+  Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1} \
+  Tests/BitcoinTests/Fixtures |
+  grep -v '/\.DS_Store$'
+```
+
+Expected: the status pipeline prints nothing. Count the scoped output files:
+
+```sh
+find Sources/bitcoind Sources/libbitcoinkernel Sources/crc32c \
+  Sources/leveldb Sources/minisketch Sources/secp256k1 \
+  Tests/BitcoinTests/Fixtures -type f | wc -l   # Expected: 791
+```
+
+Including `vendir.lock.yml`, the comparison scope is 792 paths.
+
+**4. Patch direction.** After the sync leaves the pristine filtered download
+in `.vendir-upstream/bitcoin` and patches the copied sources:
+
+```sh
+for patch in Development/Patches/bitcoin/*.patch; do
+  git apply --check -p3 --directory=.vendir-upstream/bitcoin "$patch" &&
+    git apply -R --check "$patch" ||
+    exit 1
+done
+```
+
+Expected: exit zero for all five artifacts. The mutation control is to flip one
+byte in `Sources/libbitcoinkernel/src/validation.cpp`, rerun the scoped status
+pipeline above, restore the file, and rerun it. Expected: the file is reported
+while mutated and the output is empty after restoration.
+
+**5. Concatenation control.** Copy `Development/Patches/bitcoin/*.patch` to a
+scratch directory, corrupt the final patch in the ordered series, and compare
+two application forms in disposable trees:
+
+```sh
+cat scratch/*.patch | git apply -
+git apply \
+  scratch/ios-netif-guard.patch \
+  scratch/logging-teardown-assertion.patch \
+  scratch/main-function-guard.patch \
+  scratch/rpc-server-reset.patch \
+  scratch/shutdown-reset.patch
+```
+
+Run the two forms in fresh disposable copies after corrupting
+`scratch/shutdown-reset.patch`, the final patch in the ordered series.
+Expected: concatenated input validates the series before writing and leaves no
+patched file behind after the final patch fails; separate patch-file arguments
+write five files from the first four patches before the later failure. That
+difference is why the documented command concatenates the series.
+
+**6. Shadow probe.** Follow the clone-setup commands in
+`Development/Guides/bumping-bitcoin-core.md` § "Create the upstream review
+clone" with `old_ref=v30.0` and `new_ref=v31.0`, then run the literal probe
+list in § "Probe for shadowed local files". Expected: every probe prints no
+path.

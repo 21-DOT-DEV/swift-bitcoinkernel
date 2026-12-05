@@ -173,7 +173,7 @@ builds and tests.
 - [x] T022 Document the workflow in both workflow inventories and the
   validation command list, and validate the workflow locally with
   actionlint · `.github/AGENTS.md`, `Development/Guides/ci.md`
-- [ ] T023 Confirm the workflow passes on a real GitHub runner · CI
+- [x] T023 Confirm the workflow passes on a real GitHub runner · CI
 
 **Checkpoint:** the CI job verifies upstream identity and reproduces the
 committed tree with no tracked, untracked, or relevant ignored difference;
@@ -181,10 +181,10 @@ no branch-protection or required-check change is made.
 
 ## Phase 9 — Closeout (PR 7)
 
-- [ ] T024 Finish the explanatory documentation sweep: remaining patch
+- [x] T024 Finish the explanatory documentation sweep: remaining patch
   memos, project documentation, and any stale sync references not required
   in PR 5 · documentation
-- [ ] T025 Update the roadmap and Spec 006 status when implementation is
+- [x] T025 Update the roadmap and Spec 006 status when implementation is
   merged, regenerate the index tables, and keep the Development tools tests
   and Vale green · `Development/Roadmap/phase-10-vendir-migration.md`,
   `Development/Specs/README.md`, `Development/ADRs/README.md`
@@ -192,7 +192,10 @@ no branch-protection or required-check change is made.
   `git status`, CI
 
 **Checkpoint:** Spec 006 can move to `Implemented`; no migration validation
-box remains unchecked except work explicitly deferred.
+box remains unchecked except work explicitly deferred. `T026` is maintainer
+acceptance rather than agent-validatable migration evidence. When the
+maintainer records that judgment, tick `T026` and remove the outstanding-review
+note near the top of `plan.md`.
 
 ## Pull-request slicing
 
@@ -203,8 +206,12 @@ box remains unchecked except work explicitly deferred.
 | 3 | [x] | Fixture layout cleanup | T014, T015 | ~300, deletion-dominated | PR 2 |
 | 4 | [x] | Byte-preserving `vendir.yml` rewrite | T016, T017 | ~330 | PR 3 |
 | 5 | [x] | Patch relocation and script retirement | T018–T020 | ~250 | PR 4 |
-| 6 | [ ] | CI freshness check | T021–T023 | ~240 | PR 5 |
+| 6 | [x] | CI freshness check | T021–T023 | ~240 | PR 5 |
 | 7 | [ ] | Closeout | T024–T026 | ~100 | PR 6 |
+
+Row 7 is the closeout's own landing record, and `T026` is the maintainer's
+acceptance gate. When the closeout merges and the maintainer records `T026`,
+tick row 7 and remove this note.
 
 Numbered order is the landing sequence. The PRs are strictly sequential and
 all target `main`: existing workflows do not test pull requests targeted at

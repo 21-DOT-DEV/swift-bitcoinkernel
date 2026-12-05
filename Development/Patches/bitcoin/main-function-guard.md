@@ -17,7 +17,7 @@ Bitcoin Core's executables declare their entry point through a macro, `MAIN_FUNC
 diff --git a/src/compat/compat.h b/src/compat/compat.h
 --- a/src/compat/compat.h
 +++ b/src/compat/compat.h
-@@ -87,6 +87,7 @@ typedef unsigned int SOCKET;
+@@ -87,6 +87,7 @@
  typedef SSIZE_T ssize_t;
  #endif
  
@@ -25,14 +25,17 @@ diff --git a/src/compat/compat.h b/src/compat/compat.h
  #ifdef WIN32
  // Export main() and ensure working ASLR when using mingw-w64.
  // Exporting a symbol will prevent the linker from stripping
-@@ -97,6 +98,7 @@ typedef SSIZE_T ssize_t;
+@@ -96,6 +97,7 @@
+ #define MAIN_FUNCTION __declspec(dllexport) int main(int argc, char* argv[])
  #else
  #define MAIN_FUNCTION int main(int argc, char* argv[])
- #endif
 +#endif
+ #endif
+ 
+ // Note these both should work with the current usage of poll, but best to be safe
 ```
 
-This diff shows the upstream-shaped change, not the `.patch` artifact verbatim: the artifact carries the same hunks with this repository's `Sources/...` paths so it applies after `vendir sync` (the conversion is in [`UPSTREAMING.md`](../UPSTREAMING.md)). The change matches the vendored v31.0 tree (`src/compat/compat.h:90-99`) and applies cleanly to it through that conversion. The section is unchanged on master (checked 2026-07-02); rebase onto current `master` before opening the PR.
+This diff shows the upstream-shaped change, not the `.patch` artifact verbatim: the artifact applies the same guard at this repository's `Sources/...` path after `vendir sync` (the conversion is in [`UPSTREAMING.md`](../UPSTREAMING.md)); its hunk headers carry the generated context labels and repository paths. The displayed diff applies directly to upstream v31.0. The section is unchanged on master (checked 2026-07-02); rebase onto current `master` before opening the PR.
 
 ## Writing the PR
 

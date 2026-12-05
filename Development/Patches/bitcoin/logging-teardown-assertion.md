@@ -22,15 +22,20 @@ The crash sequence:
 ## The change
 
 ```diff
- void BCLog::Logger::DisconnectTestLogger()
- {
-     StdLockGuard scoped_lock(m_cs);
+diff --git a/src/logging.cpp b/src/logging.cpp
+--- a/src/logging.cpp
++++ b/src/logging.cpp
+@@ -101,6 +101,7 @@
      m_buffering = true;
      if (m_fileout != nullptr) fclose(m_fileout);
      m_fileout = nullptr;
-+    m_print_to_file = false;  // swift-bitcoinkernel: prevent assertion during teardown
++    m_print_to_file = false;  // Prevent assertion when background threads log after disconnect
      m_print_callbacks.clear();
+     m_max_buffer_memusage = DEFAULT_MAX_LOG_BUFFER;
+     m_cur_buffer_memusage = 0;
 ```
+
+This diff shows the upstream-shaped change, not the `.patch` artifact verbatim: the artifact applies the same assignment at this repository's `Sources/...` path after `vendir sync` (the conversion is in [`UPSTREAMING.md`](../UPSTREAMING.md)). Only the trailing comment differs: the local artifact uses a longer project-prefixed comment, while this upstream-shaped display removes the project prefix. The displayed diff applies directly to upstream v31.0; rebase onto current `master` before opening the PR.
 
 ## Writing the PR
 
