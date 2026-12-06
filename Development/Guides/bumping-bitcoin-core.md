@@ -5,9 +5,9 @@ release in `vendir.yml` to a newer release. A bump is a review procedure,
 not only a `ref:` edit. Changing the pinned version needs the maintainer's
 approval before work starts. Security advisories should be handled promptly.
 
-The sync command is intentionally not repeated here. Use the command in the
-header of `vendir.yml`; that header names the command that is correct for
-the current branch.
+The two-command sync is intentionally not repeated here. Use the commands in
+the header of `vendir.yml`; that header names the commands that are correct
+for the current branch.
 
 ## 1. Create the upstream review clone
 
@@ -57,11 +57,16 @@ stale or missing nullability entries.
 `ignorePaths` keeps hand-written local files in place while vendir replaces
 each destination. vendir copies a preserved local file over a colliding
 upstream file without warning, so every entry is a literal path and every
-distinct upstream path it can shadow is probed here. Translate each entry
-back to the upstream path its slice copies. For the four library slices,
-prepend their upstream folder. For the two Bitcoin target slices, the
-destination prefix is already upstream-relative; both targets' top-level
-module maps therefore probe the same upstream path once.
+distinct upstream path it can shadow is probed here. The probe list is
+generated from `vendir.yml`, so this checklist follows the recipe rather than
+duplicating it by hand. Generating it requires mikefarah `yq` version 4, a
+command-line YAML reader. This guide was tested with yq 4.54.3.
+
+The generated paths are upstream-relative. For the four library slices, the
+generator prepends their upstream folder. For the two Bitcoin target slices,
+the destination prefix is already upstream-relative. Both targets' top-level
+module maps therefore probe the same upstream path once because the list is
+sorted and deduplicated.
 
 Run the probe against the intended release. No output is the passing result
 for every probe. Any output means upstream now ships a file at or near a
@@ -69,30 +74,29 @@ locally preserved path; review whether to delete the local file, rename it,
 or carry an explicit patch. Some probes are deliberately conservative — for
 example, the current source filters would not copy a top-level upstream
 `include/` file into either Bitcoin target — but any output still requires
-review because the recipe may broaden before the file matters.
+review because the recipe may broaden before the file matters. The command
+substitution enables `pipefail` locally so a failed generation cannot look
+successful. The empty-list guard catches successful generation that returns no
+paths, such as schema drift.
 
-```sh
+```bash
 probe() {
   git -C "$review" ls-tree -r --name-only "${new_ref}^{}" -- "$1"
 }
-probe src/crc32c/include/module.modulemap
-probe src/crc32c/include/crc32c/crc32c_config.h
-probe src/leveldb/include/module.modulemap
-probe src/leveldb/include/port/port_config.h
-probe src/leveldb/include/leveldb/helpers/memenv/memenv.h
-probe src/minisketch/include/module.modulemap
-probe src/secp256k1/include/module.modulemap
-probe include/bitcoinkernel.h
-probe include/libbitcoinkernel.apinotes
-probe include/module.modulemap
-probe src/bitcoin-build-config.h
-probe src/bitcoin-build-info.h
-probe include/bitcoin-build-config.h
-probe include/bitcoind.h
-probe src/bridge/README.md
-probe src/bridge/bitcoin_hmac_sha256.cpp
-probe src/bridge/bitcoin_rpc.cpp
-probe src/bridge/bitcoin_socks_reset.cpp
+probe_paths=$(
+  set -o pipefail
+  yq -r '.directories[].contents[] | select(.ignorePaths) | .directory.path as $src | .ignorePaths[] | $src + "/" + .' vendir.yml |
+    sed 's#^\.vendir-upstream/bitcoin/##' |
+    sort -u
+) &&
+  if [ -n "$probe_paths" ]; then
+    while IFS= read -r probe_path; do
+      [ -z "$probe_path" ] || probe "$probe_path"
+    done <<< "$probe_paths"
+  else
+    echo "probe generation returned no paths; treating the review as failed" >&2
+    false
+  fi
 ```
 
 Run the same probe when adding or changing an `ignorePaths` entry, even
@@ -101,8 +105,8 @@ patterns. In that case use the currently pinned tag as the probed release.
 
 ## 4. Update the pin and sync
 
-After the review, edit the release tag in `vendir.yml` and run the sync
-command documented in that file's header. Read the lock diff first: it
+After the review, edit the release tag in `vendir.yml` and run the two sync
+commands documented in that file's header. Read the lock diff first: it
 should show only the intended commit. A local patch that no longer fits
 stops patch application and must be reworked or removed.
 

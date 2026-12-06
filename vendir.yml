@@ -11,17 +11,20 @@
 #
 #   vendir sync --locked &&
 #     cat Development/Patches/bitcoin/*.patch | git apply -
-#   git status --porcelain --ignored=matching --untracked-files=all -- \
-#     vendir.lock.yml \
-#     Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1} \
-#     Tests/BitcoinTests/Fixtures \
-#     | grep -v '/\.DS_Store$'
+# out=$(git status --porcelain --ignored=matching --untracked-files=all -- \
+#   vendir.lock.yml \
+#   Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1} \
+#   Tests/BitcoinTests/Fixtures) &&
+#   (rc=0
+#     printf '%s\n' "$out" | grep -v -e '/\.DS_Store$' -e '^$' || rc=$?
+#     [ "$rc" -eq 1 ])
 #
-# The status pipeline prints nothing when the committed files match. Do not
-# gate on the pipeline's exit code: grep exits 1 when filtering leaves no
-# output. Capture the status output, filter it with `|| true`, then test
-# whether it is empty; Development/Specs/006-vendir-migration/plan.md has
-# the exact shell form.
+# The verify command prints each differing file and exits non-zero when there
+# is one. It exits 0 and prints nothing when the tree matches. grep exits 1
+# when filtering leaves no output, 0 when a difference prints, and 2 or higher
+# when grep itself fails; the status test accepts only 1, so a tool error still
+# fails verification. .DS_Store files are macOS Finder clutter and are filtered
+# out.
 #
 # If the patch command fails, the copy step has already written pristine
 # upstream files into Sources/. The concatenated patch series is validated

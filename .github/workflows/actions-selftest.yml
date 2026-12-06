@@ -224,7 +224,7 @@ jobs:
               echo "::error::signatures.tsv row kind /$kind/ unrecognised — want retry|noretry|nomatch"; fail=1; continue ;;
             esac
             rc=0
-            printf '%s\n' "$sample" | grep -qE -- "$pattern" || rc=$?
+            grep -qE -- "$pattern" <<<"$sample" || rc=$?
             if [ "$kind" = nomatch ]; then
               [ "$rc" -eq 1 ] \
                 || { echo "::error::/$pattern/ on nomatch sample: grep rc=$rc — want 1 (0 means it matched, 2 means the pattern is bad ERE)"; fail=1; }
@@ -309,7 +309,7 @@ jobs:
             RETRY_CLEANUP_DIRS='' \
             bash "$ACTION_DIR/retry.sh" 2>&1) || true
           { [ -d "$GITHUB_WORKSPACE/keep-me" ] \
-            && ! printf '%s' "$noout" | grep -qE 'wiped|::warning::'; } \
+            && ! grep -qE 'wiped|::warning::' <<<"$noout"; } \
             || { echo "::error::empty cleanup-dirs still wiped or warned"; fail=1; }
           # Off-runner fallback: GITHUB_WORKSPACE unset → the caller's cwd is
           # the root, a notice names it, and relative entries still wipe.
@@ -332,7 +332,7 @@ jobs:
           refusal=$(env -u GITHUB_WORKSPACE GITHUB_ACTIONS=true \
             RETRY_COMMAND='exit 1' RETRY_LABEL=broken-runner \
             bash "$ACTION_DIR/retry.sh" 2>&1) || refusal_rc=$?
-          { printf '%s' "$refusal" | grep -q 'verdict=usage' \
+          { grep -q 'verdict=usage' <<<"$refusal" \
             && [ "$refusal_rc" -eq 2 ]; } \
             || { echo "::error::missing workspace on a runner must end verdict=usage rc=2 (rc=$refusal_rc)"; fail=1; }
           exit "$fail"

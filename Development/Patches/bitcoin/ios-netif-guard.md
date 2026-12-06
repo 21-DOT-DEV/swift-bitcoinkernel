@@ -37,7 +37,7 @@ diff --git a/src/common/netif.cpp b/src/common/netif.cpp
      ((a) > 0 ? (1 + (((a) - 1) | (sizeof(uint32_t) - 1))) : sizeof(uint32_t))
 ```
 
-This diff shows the upstream-shaped change, not the `.patch` artifact verbatim: the artifact carries the same hunks with this repository's `Sources/...` paths so it applies after `vendir sync` (the conversion is in [`UPSTREAMING.md`](../UPSTREAMING.md)). The displayed diff applies directly to upstream v31.0 (checked 2026-07-18; the pristine guard sites sit at `src/common/netif.cpp:27,229` there). Rebase onto current `master` before opening the PR.
+This diff shows the upstream-shaped change, not the `.patch` artifact verbatim: the artifact carries the same hunks with this repository's `Sources/...` paths so the sync commands in the header of `vendir.yml` apply it to the copied sources (the conversion is in [`UPSTREAMING.md`](../UPSTREAMING.md)). The displayed diff applies directly to upstream v31.0 (checked 2026-07-18; the pristine guard sites sit at `src/common/netif.cpp:27,229` there). Rebase onto current `master` before opening the PR.
 
 ## Writing the PR
 

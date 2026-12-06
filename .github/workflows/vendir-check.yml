@@ -14,7 +14,7 @@ name: Vendir Check
 on:
   pull_request:
     branches: [main]
-    paths:
+    paths: &vendored
       - 'vendir*.yml'
       - 'Development/Patches/bitcoin/*.patch'
       - 'Sources/bitcoind/**'
@@ -31,21 +31,7 @@ on:
       - '.github/workflows/vendir-check.yml'
   push:
     branches: [main]
-    paths:
-      - 'vendir*.yml'
-      - 'Development/Patches/bitcoin/*.patch'
-      - 'Sources/bitcoind/**'
-      - 'Sources/libbitcoinkernel/**'
-      - 'Sources/crc32c/**'
-      - 'Sources/leveldb/**'
-      - 'Sources/minisketch/**'
-      - 'Sources/secp256k1/**'
-      - 'Tests/BitcoinTests/Fixtures/**'
-      - '.gitignore'
-      - '.gitattributes'
-      - '.github/actions/github-git-auth/**'
-      - '.github/actions/retry-on-fetch-flake/**'
-      - '.github/workflows/vendir-check.yml'
+    paths: *vendored
   workflow_dispatch:
 
 permissions: {}
@@ -106,51 +92,31 @@ jobs:
           label: upstream tag probe
           cleanup-dirs: ""
           command: |
-            recipe_git_entries=$(yq -r '[.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null)] | length' vendir.yml)
-            [ "$recipe_git_entries" = "1" ] || { echo "::error::vendir.yml must have exactly one git contents entry at .vendir-upstream/bitcoin (found $recipe_git_entries)"; exit 1; }
-            lock_git_entries=$(yq -r '[.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null)] | length' vendir.lock.yml)
-            [ "$lock_git_entries" = "1" ] || { echo "::error::vendir.lock.yml must have exactly one git contents entry at .vendir-upstream/bitcoin (found $lock_git_entries)"; exit 1; }
+            entry='.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null) | .git'
+            fail() { echo "::error::$1"; exit 1; }
+            for f in vendir.yml vendir.lock.yml; do
+              [ "$(yq -r "[$entry] | length" "$f")" = 1 ] || fail "$f must have exactly one git entry at .vendir-upstream/bitcoin"
+            done
             # A removed or renamed destination is outside vendir's sync scope:
             # vendir would leave the old committed tree untouched and the status
-            # comparison could falsely pass. Order matters too because the first
-            # entry is the only network fetch and later entries copy from it.
-            actual_dirs=$(yq -r '.directories[].path' vendir.yml)
-            expected_dirs=$(printf '%s\n' \
-              .vendir-upstream/bitcoin \
-              Sources/crc32c \
-              Sources/leveldb \
-              Sources/minisketch \
-              Sources/secp256k1 \
-              Sources/libbitcoinkernel \
-              Sources/bitcoind \
+            # comparison could falsely pass. Order matters because the first entry
+            # is the only network fetch and later entries copy from it.
+            expected_dirs=$(printf '%s\n' .vendir-upstream/bitcoin \
+              Sources/{crc32c,leveldb,minisketch,secp256k1,libbitcoinkernel,bitcoind} \
               Tests/BitcoinTests/Fixtures)
-            [ "$actual_dirs" = "$expected_dirs" ] || { printf 'actual vendir directories:\n%s\n' "$actual_dirs"; echo "::error::vendir.yml directories must exactly match the expected ordered upstream and output set"; exit 1; }
-            url=$(yq -r '.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null) | .git.url' vendir.yml)
-            ref=$(yq -r '.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null) | .git.ref' vendir.yml)
-            locked_sha=$(yq -r '.directories[] | select(.path == ".vendir-upstream/bitcoin") | .contents[] | select(.git != null) | .git.sha' vendir.lock.yml)
-            [ "$url" = "https://github.com/bitcoin/bitcoin.git" ] || { echo "::error::vendir.yml upstream URL is '$url', expected exactly https://github.com/bitcoin/bitcoin.git"; exit 1; }
-            [ -n "$ref" ] && [ "$ref" != "null" ] || { echo "::error::vendir.yml upstream ref is empty"; exit 1; }
-            printf '%s' "$locked_sha" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::vendir.lock.yml git sha '$locked_sha' is not a full lowercase commit id"; exit 1; }
+            expected_dirs_line=${expected_dirs//$'\n'/ }
+            [ "$(yq -r '.directories[].path' vendir.yml)" = "$expected_dirs" ] || fail "vendir.yml directories must be exactly, in order: $expected_dirs_line"
+            url=$(yq -r "$entry.url" vendir.yml)
+            ref=$(yq -r "$entry.ref" vendir.yml)
+            locked_sha=$(yq -r "$entry.sha" vendir.lock.yml)
+            [ "$url" = "https://github.com/bitcoin/bitcoin.git" ] || fail "vendir.yml upstream URL is '$url', expected exactly https://github.com/bitcoin/bitcoin.git"
+            [ -n "$ref" ] && [ "$ref" != "null" ] || fail "vendir.yml upstream ref is empty"
+            printf '%s' "$locked_sha" | grep -Eq '^[0-9a-f]{40}$' || fail "vendir.lock.yml git sha '$locked_sha' is not a full lowercase commit id"
             # --exit-code makes a contacted-but-missing ref exit 2 instead of
             # succeeding silently. Only stdout is captured; warnings and network
             # errors stay visible on stderr and cannot corrupt the parse.
-            if remote=$(git ls-remote --exit-code "$url" "refs/tags/$ref^{}"); then
-              :
-            else
-              rc=$?
-              if [ "$rc" -eq 2 ]; then
-                echo "::error::upstream has no peeled ref refs/tags/$ref^{} — the tag is missing, misspelled, deleted, or lightweight"
-              else
-                echo "::error::upstream tag probe failed for refs/tags/$ref^{} (git exit $rc)"
-              fi
-              exit 1
-            fi
-            line_count=$(printf '%s\n' "$remote" | grep -c . || true)
-            [ "$line_count" = "1" ] || { printf '%s\n' "$remote"; echo "::error::upstream tag probe returned $line_count lines for refs/tags/$ref^{}, expected exactly one peeled tag"; exit 1; }
-            remote_sha=$(printf '%s\n' "$remote" | awk 'NR == 1 {print $1}')
-            remote_ref=$(printf '%s\n' "$remote" | awk 'NR == 1 {print $2}')
-            [ "$remote_ref" = "refs/tags/$ref^{}" ] || { echo "::error::upstream tag probe returned '$remote_ref', expected exactly refs/tags/$ref^{}"; exit 1; }
-            [ "$remote_sha" = "$locked_sha" ] || { echo "::error::upstream tag $ref peels to $remote_sha, but vendir.lock.yml pins $locked_sha — moved tag or stale lock"; exit 1; }
+            remote=$(git ls-remote --exit-code "$url" "refs/tags/$ref^{}") || fail "upstream tag probe for refs/tags/$ref^{} failed (git exit $?; 2 means the tag is missing or lightweight)"
+            [ "$remote" = "$locked_sha"$'\t'"refs/tags/$ref^{}" ] || fail "upstream answered '$remote', but vendir.lock.yml pins $locked_sha: moved tag or stale lock"
             echo "upstream tag $ref peels to locked commit $locked_sha"
 
       # Pinned release binary with a hard-coded hash, at the version
@@ -182,15 +148,19 @@ jobs:
       - name: Apply the vendoring patches
         run: cat Development/Patches/bitcoin/*.patch | git apply -
 
-      # The scoped status check must report no tracked, untracked, or relevant
-      # ignored difference. Do not gate on the pipeline's exit code: grep exits
-      # 1 when filtering leaves no output. Capture, filter, then test emptiness.
+      # The scoped status command prints each tracked, untracked, or relevant
+      # ignored difference and fails when one remains. .DS_Store files are macOS
+      # Finder clutter and are filtered out. grep exits 1 when filtering leaves
+      # no output, 0 when a difference prints, and 2 or higher when grep itself
+      # fails; the status test accepts only 1. Keep the command last in its
+      # step: bash -eo pipefail must inherit the subshell status as the step
+      # status.
       - name: Compare with the committed files
         run: |
           out=$(git status --porcelain --ignored=matching --untracked-files=all -- \
             vendir.lock.yml \
             Sources/{bitcoind,libbitcoinkernel,crc32c,leveldb,minisketch,secp256k1} \
-            Tests/BitcoinTests/Fixtures) || exit 1
-          out=$(printf '%s\n' "$out" | grep -v '/\.DS_Store$' || true)
-          [ -z "$out" ] || { printf '%s\n' "$out"; exit 1; }
-          echo "vendored files reproduce from the pinned release"
+            Tests/BitcoinTests/Fixtures) &&
+            (rc=0
+              printf '%s\n' "$out" | grep -v -e '/\.DS_Store$' -e '^$' || rc=$?
+              [ "$rc" -eq 1 ])

@@ -84,7 +84,7 @@ implementation tasks of
 recipe rewrite lands and the script is deleted, `Scripts/vendor-sync.sh`
 remains the operational command. The header of `vendir.yml` is the standing
 authority for which command is live. Verification adds the scoped
-status comparison written in the migration plan. Patch order is the
+status comparison written in the `vendir.yml` header. Patch order is the
 shell's glob order. That order does not matter while the patches touch
 different files; the first dependent patch must add zero-padded numeric prefixes in
 the style of `git format-patch`, so the glob order is the same in every
