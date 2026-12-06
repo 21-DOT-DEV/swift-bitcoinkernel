@@ -58,7 +58,7 @@ swift-bitcoinkernel runs Bitcoin Core in-process via `bitcoind` and links `libbi
 
 - **Mainnet operations move real value.** Test on `regtest` or `signet` before pointing the daemon at mainnet, especially when integrating new code paths or upgrading versions.
 - **Never log sensitive material.** Wallet seed phrases, BIP32 extended private keys, descriptor secrets, RPC cookies, and `bitcoin.conf` `rpcpassword=` lines must stay out of logs, crash reports, and analytics.
-- **Match upstream Bitcoin Core's release cadence for security fixes.** Subscribe to [Bitcoin Core security advisories](https://bitcoincore.org/en/security-advisories/) — when upstream patches a consensus or wallet vulnerability, this package needs a corresponding vendor re-sync (`vendir sync && cat Development/Patches/bitcoin/*.patch | git apply -` after bumping the `vendir.yml` pin). Pin with `exact:` so you control when those rebases land in your build.
+- **Match upstream Bitcoin Core's release cadence for security fixes.** Subscribe to [Bitcoin Core security advisories](https://bitcoincore.org/en/security-advisories/) — when upstream patches a consensus or wallet vulnerability, this package needs a corresponding vendor re-sync after bumping the `vendir.yml` pin, using the sync commands in that file's header. Pin with `exact:` so you control when those rebases land in your build.
 - **The `wallet` trait introduces additional attack surface.** Bitcoin Core's wallet (BDB/SQLite, descriptors, PSBT signing) is opt-in for a reason. Only enable it when your application actually custodies keys.
 
 ## Patch policy
