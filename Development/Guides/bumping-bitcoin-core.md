@@ -163,6 +163,7 @@ upstream fixes. Prefer upstreaming fixes over carrying local divergence.
 Build and test the package locally before opening the pull request, using
 the package commands in [`ci.md` § “Validation commands”](ci.md#validation-commands).
 The full Tier 1 CI matrix must run for every vendor re-sync or upstream bump.
-The pull request is security-relevant when the bump addresses an upstream
-advisory or changes patch carrying, so use the security-review process
-described in `Development/constitution.md`.
+Every bump is a security-relevant change under `Development/constitution.md`
+§ Security-Relevant Changes, so use its security-review process and include
+the `## Security implications` section described in
+[`pull-request-descriptions.md`](pull-request-descriptions.md).
