@@ -22,6 +22,18 @@ Every pull request, however small, has exactly three sections:
 
 Length scales with consequence, not with diff size. A one-line fix can carry three one-sentence sections; a migration carries what the reviewer needs to judge it.
 
+## Style
+
+Concise means short, not dense. Density is the failure mode where every sentence carries three clauses and the reader must unpack each line before learning anything.
+
+- **One idea per sentence.** If a sentence needs a semicolon or a second em-dash clause to finish its thought, split it into two sentences.
+- **One fact per bullet.** Evidence bullets state a single command, measurement, or observation and its result. Sub-details get their own bullet or are cut.
+- **No nested parentheticals.** A parenthetical inside a sentence is a warning sign; two means the sentence needs rewriting. Detail that matters gets its own sentence.
+- **Plain outcome language.** Say what breaks or what happens, not which component is responsible. Name identifiers with a short plain-language gloss when the name alone would not tell a stranger what it is.
+- **Cut before compressing.** When a section runs long, remove information rather than packing the same information into tighter sentences.
+
+Compare sentence shapes against the exemplars rather than against a word count: `bboerst/stratum-work` pull requests average short declarative sentences, and they stay readable at three thousand words because no single line is hard to parse.
+
 ## Conditional sections
 
 Add these only when the trigger genuinely applies, and delete the trigger consideration entirely when it does not. Never leave an empty or boilerplate section.
