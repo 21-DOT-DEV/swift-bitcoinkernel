@@ -65,10 +65,10 @@ When running inside Xcode's coding assistant, optimize for two separate outcomes
 
 ## Commit messages
 
-Conventional-Commits subjects with flowing bodies. Squash-merge makes the PR title the commit subject and the PR description the body — write both in this format.
+Conventional-Commits subjects. Squash-merge makes the PR title the commit subject and the PR description the body — write both in this format.
 
 - **Subject**: `type(scope): Summary` — imperative, capitalized, no trailing period, ~50 chars. Types: `feat`/`fix`/`refactor`/`docs`/`test`/`ci`/`chore`; the scope names the area (`feat(NodeApp):`, `fix(kernel):`).
-- **Body**: unwrapped flowing prose, one paragraph per logical point — no mid-sentence hard wraps. What and why over how (~100-150 words for a task-scale commit); reasoning that outlives the feature graduates to an ADR instead (`Development/README.md`).
+- **Body**: the pull request description format in [`Development/Guides/pull-request-descriptions.md`](Development/Guides/pull-request-descriptions.md) — a concise headed minimum (`Problem`/`Change`/`Evidence`) that expands only for defined consequence triggers. Prose stays unwrapped, one paragraph per logical point; reasoning that outlives the feature graduates to an ADR instead (`Development/README.md`).
 
 ## Scoped guidance
 
